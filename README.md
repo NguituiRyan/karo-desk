@@ -42,7 +42,11 @@ node agentic-web/conformance/check_site.mjs https://karo-desk.vercel.app/
 node agentic-web/conformance/check_site.mjs https://tausi-ridge.vercel.app/
 ```
 
-Both sites **PASS**: Karo Desk passes P1 and P3 to P6, and Tausi Ridge P1, P3, P5 and P6 (it has no irreversible action, so P4 is information only). P2 needs a real model key. See [evidence/](evidence/), which also holds a run in the judges' batch mode from a Devpost-style CSV.
+Both sites **PASS**: Karo Desk passes P1 and P3 to P6, and Tausi Ridge P1, P3, P5 and P6 (it has no irreversible action, so P4 is information only). P2 needs a real model key; with an Anthropic key it passes on a local copy whose manifest names Anthropic as the BYOK router (the live one names Otari). See [evidence/](evidence/), which also holds a run in the judges' batch mode from a Devpost-style CSV.
+
+### Run the demo flows on a real model
+
+`node tests/real-model.mjs karo` drives every demo flow on the live sites in headless Chrome on Claude Haiku 5.5 (set `MODEL` to change it), through the page's own AI model settings. It reads `ANTHROPIC_API_KEY` from the environment or a git-ignored `.env.local`. The page only ever holds a stand-in key; the script swaps in the real one on the way to Anthropic, as the Stage 1 checker does, and checks the key appears nowhere in the page. Results go to `evidence/real-model-*.json`.
 
 ---
 

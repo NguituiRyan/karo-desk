@@ -18,7 +18,9 @@ All times are Nairobi (EAT). Hard deadline: **Mon 11 Jan 2027, 19:00**.
 - Both sites live on Vercel: https://karo-desk.vercel.app/ and https://tausi-ridge.vercel.app/.
 - Official Stage 1 check: **PASS** on both (`evidence/`). Karo Desk: P1 and P3 to P6 pass; P2 skipped for want of a key. Judges' batch mode from a Devpost-style CSV: PASS (`evidence/judge-batch/`).
 - The letter check between the live sites is tested end to end, both directions (Karo Desk → school; school's bursar → `ke_school_fees`).
-- 21 automated tests pass (`npm run check`).
+- 22 automated tests pass (`npm run check`).
+- Every demo flow passes on a real model (Claude Haiku 5.5) on the live sites: `node tests/real-model.mjs karo` (needs `ANTHROPIC_API_KEY` in `.env.local`, never committed).
+- Stage 1 P2 passes with an Anthropic key on a local copy whose manifest names Anthropic as `byok_router` (`evidence/*-p2-anthropic-variant.txt`).
 - Both sites checked at 375 px: no sideways scrolling; "Built by Rytrix" in every footer, 404 pages included.
 - Public repo: https://github.com/NguituiRyan/karo-desk. No secrets, and no personal email, in any file or commit; opens signed out.
 - Fee figures checked against the Ministry's 2027 circular itself (`research/school-fees-2027.md`); every school, family, bank and account is fictional and labelled.

@@ -70,6 +70,17 @@ test("a pasted fee table is read line by line, with abbreviations and term colum
   assert.equal(skipped.length, 2);
 });
 
+test("another site's agent may send each line's wording; the code, not the model, picks the vote head", () => {
+  // Found on a real model: Haiku once sent "Boarding equipment and stores" as head "other".
+  const lines = SchoolData.FEES.map(({ label, amount }) => ({ wording: label, head: "other", amount }));
+  const check = FeeCheck.check({ category: "boarding_a", lines });
+  assert.equal(check.verdict, "within");
+  assert.equal(check.lines[0].head, "bes");
+  assert.equal(FeeCheck.check({ category: "boarding_a", lines: [{ wording: "Tuition", amount: 4000 }] }).lines[0].status, "not_allowed");
+  assert.equal(FeeCheck.check({ category: "boarding_a", lines: [{ wording: "Mystery charge", head: "activity", amount: 500 }] }).lines[0].head, "activity");
+  assert.equal(FeeCheck.check({ category: "boarding_a", lines: [{ amount: 500 }] }).ok, false);
+});
+
 test("odd amounts and unknown categories are refused, not guessed", () => {
   assert.equal(FeeCheck.check({ category: "c3", lines: [{ head: "bes", amount: 1 }] }).ok, false);
   assert.equal(FeeCheck.check({ category: "boarding_a", lines: [{ head: "bes", amount: -5 }] }).ok, false);

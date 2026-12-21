@@ -27,6 +27,19 @@ export class FeeCheck {
     return "other";
   }
 
+  /**
+   * The vote head of a line another agent sent: read from its wording by the page's own
+   * patterns when the wording names one, else the id it gave, else "other". So a model
+   * that picks the wrong id for "Boarding equipment and stores" cannot change the result.
+   */
+  static lineHead(entry) {
+    const fromWording = typeof entry?.wording === "string" && entry.wording.trim() ? FeeCheck.headFor(entry.wording.slice(0, 120)) : "other";
+    if (fromWording !== "other") {
+      return fromWording;
+    }
+    return typeof entry?.head === "string" && entry.head ? entry.head : "other";
+  }
+
   /** The vote head with this id, or the catch-all "other". */
   static head(id) {
     return FeeRules.VOTE_HEADS.find((head) => head.id === id) || FeeRules.OTHER_HEAD;
@@ -100,6 +113,9 @@ export class FeeCheck {
       return { ok: false, reason: `A fee structure has at most ${MAX_LINES} lines here.` };
     }
     for (const [index, entry] of given.entries()) {
+      if (!entry?.head && !(typeof entry?.wording === "string" && entry.wording.trim())) {
+        return { ok: false, reason: `Line ${index + 1} needs its wording from the letter or a vote head.` };
+      }
       const amount = Number(entry?.amount);
       if (!Number.isFinite(amount) || amount < 0 || amount > MAX_AMOUNT) {
         return { ok: false, reason: `Line ${index + 1} needs an amount in shillings between 0 and ${MAX_AMOUNT.toLocaleString("en-KE")}.` };
@@ -108,7 +124,7 @@ export class FeeCheck {
     // The Ministry caps the parents' share by vote head group, so lines in one group
     // share its cap, in the order the letter lists them.
     const left = { ...(category.heads || {}) };
-    const lines = given.map((entry, index) => FeeCheck.checkLine(category, FeeCheck.head(entry.head), Math.round(Number(entry.amount)), index + 1, left));
+    const lines = given.map((entry, index) => FeeCheck.checkLine(category, FeeCheck.head(FeeCheck.lineHead(entry)), Math.round(Number(entry.amount)), index + 1, left));
     const sum = (filter) => lines.filter(filter).reduce((total, line) => total + line.amount, 0);
     const letterTotal = sum(() => true);
     const allowedTotal = lines.reduce((total, line) => total + line.allowed, 0);

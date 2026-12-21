@@ -18,7 +18,7 @@ export class SharedActions {
   static checkFeeStructure() {
     return {
       name: "check_fee_structure",
-      description: "Check a public senior school's yearly fee structure against the Ministry of Education's caps for its category, with Karo Desk's tested code. Give the category id and each fee line as a vote head id and a yearly amount in KES. Returns each line's status (ok, over, levy, not_allowed or check) with its rule, the letter total, the maximum for the category, the amount above it, the amount the rules support, Term 1 by the rules and findings. Changes nothing. A missing or unknown category returns ok false with the list of categories.",
+      description: "Check a public senior school's yearly fee structure against the Ministry of Education's caps for its category, with Karo Desk's tested code. Give the category id and each fee line's wording as written on the letter with its yearly amount in KES; the code reads the vote head from the wording. A vote head id may be given too. Returns each line's status (ok, over, levy, not_allowed or check) with its rule, the letter total, the maximum for the category, the amount above it, the amount the rules support, Term 1 by the rules and findings. Changes nothing. A missing or unknown category returns ok false with the list of categories.",
       effect: "read",
       inputSchema: {
         type: "object",
@@ -30,13 +30,14 @@ export class SharedActions {
             type: "array",
             minItems: 1,
             maxItems: 24,
-            description: "The fee lines, each a vote head and its yearly amount.",
+            description: "The fee lines, each with its wording (or a vote head id) and its yearly amount.",
             items: {
               type: "object",
               additionalProperties: false,
-              required: ["head", "amount"],
+              required: ["amount"],
               properties: {
-                head: { type: "string", enum: FeeRules.headIds(), description: "The vote head; 'other' for a charge not in the list." },
+                wording: { type: "string", maxLength: 120, description: "The line's wording as written on the letter, such as 'Boarding equipment and stores'. The code picks the vote head from it." },
+                head: { type: "string", enum: FeeRules.headIds(), description: `Optional vote head id, used when the wording names none: ${FeeRules.VOTE_HEADS.map((entry) => `${entry.id} = ${entry.label}`).join("; ")}; other = a charge not in the list.` },
                 amount: { type: "number", minimum: 0, maximum: 10000000, description: "The yearly amount in KES." },
               },
             },
