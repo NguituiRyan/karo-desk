@@ -1,0 +1,3 @@
+row,label,url,result,failed_checks,review_checks,first_problem,other_urls,page_result,real_request,settled_reviews
+2,,https://karo-desk.vercel.app/,PASS,,,,https://github.com/NguituiRyan/karo-desk https://tausi-ridge.vercel.app/,PASS,not made: no-key-set,
+3,,https://karo-desk.vercel.app/,PASS,,,,https://github.com/NguituiRyan/karo-desk https://tausi-ridge.vercel.app/,PASS,not made: no-key-set,
