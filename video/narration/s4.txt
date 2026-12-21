@@ -1,0 +1,1 @@
+Now ask Karo Desk to check the letter with the school. It asks before contacting the school's site. The codes and the school's record travel as private context, so no AI model reads them. The letter is genuine, but the account on it is not the school's.

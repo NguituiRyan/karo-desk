@@ -1,0 +1,1 @@
+Then it works out the cash needed by reporting day, without the things you already have. Tell it the learner lost a parent, and it finds the bursaries that fit, with a letter to fill in. It never applies or pays for you.
