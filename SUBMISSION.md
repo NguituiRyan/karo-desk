@@ -122,7 +122,7 @@ Upload them one at a time in this order: on Ushuru Desk, Devpost saved a batch u
 
 ## 8. Video demo link
 
-`<YouTube link after upload>`
+https://youtu.be/xi1r7I1-GVs (Public on the Nguitui channel, 22 Dec 2026; the Kokoro cut)
 
 - The file: `video/out/karo-desk-demo.mp4`, 1:40, 1280 × 720, a real headless-Chrome recording of the live sites, narrated with the local Kokoro `af_heart` voice reading the entrant's script, captions burned in.
 - A Kenyan English cut is ready too, if Ryan prefers it, as on Ushuru Desk: `video/out/kenya/karo-desk-demo.mp4` (1:43, `en-KE-ChilembaNeural` via edge-tts). Either is one command to rebuild (`video/README.md`).
