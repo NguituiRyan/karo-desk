@@ -1,5 +1,8 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
+  "rewrites": [
+    { "source": "/ke_school_fees", "destination": "/ke_school_fees.html" }
+  ],
   "headers": [
     {
       "source": "/agent-manifest.json",

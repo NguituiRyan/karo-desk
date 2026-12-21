@@ -415,7 +415,9 @@ function feeCapStep(tools, request, done) {
       return say(`${result.reason || "I couldn't check that."}${names ? ` Categories: ${names}.` : ""}`);
     }
     const flagged = result.lines.filter((line) => line.status !== "ok").map((line) => `- ${line.label} ${money(line.amount)}: ${line.note}`);
-    const verdict = result.verdict === "within" ? "within the Ministry's 2027 fee rules" : result.verdict === "review" ? `within the maximum, but ${money(result.questioned)} needs written approval` : `over the rules: ${money(result.overCap)} above the maximum`;
+    const verdict = result.verdict === "within" ? "within the Ministry's 2027 fee rules"
+      : result.verdict === "review" ? `within the maximum, but ${money(result.questioned)} needs written approval`
+        : result.overCap > 0 ? `over the rules: ${money(result.overCap)} above the maximum` : "over the rules: it has charges the rules do not allow";
     return say(`For ${result.category.noun}, the most parents pay is ${money(result.maxYearly)} a year. This structure asks ${money(result.letterTotal)}: ${verdict}.${flagged.length ? `\n${flagged.join("\n")}` : ""}\n\nChecked by Karo Desk's tested code (https://karo-desk.vercel.app/).`);
   }
   if (has(tools, "fee_rules_guide")) {

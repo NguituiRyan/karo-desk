@@ -1,6 +1,6 @@
 # Devpost submission: Open Agentic Web Challenge — Karo Desk (second entry)
 
-These are the answers for the Devpost form, in the form's order. **Not submitted yet.** The coordinator submits from Ryan's Devpost account and uploads the video from Ryan's Chrome.
+These are the answers for the Devpost form, in the form's order. **Submitted 22 Dec 2026:** https://devpost.com/software/karo-desk (the coordinator submitted it from Ryan's Devpost account). It can be edited until the deadline below. Video: https://youtu.be/xi1r7I1-GVs.
 **Entrant:** Ryan Nguitui, alone, as an individual: no teammates, not an organisation entry.
 **Deadline: Mon 11 Jan 2027, 19:00 Nairobi time** (08:00 PT).
 This is Ryan's second entry. The rules allow more than one if each is substantially different, and each can win at most one prize. How it differs from Ushuru Desk is in `FACTS.md`.
@@ -95,6 +95,8 @@ A school's own agentic website is the natural authority on its letters and accou
 ## 5. Built with (tags)
 
 open agentic web, neuro-san, agent network, multi-agent, agent-to-agent, sly_data, private context, BYOK, browser runtime, javascript, html, css, vercel, otari, kenya, education, school fees, CBE, Grade 10, KJSEA, bursary, scholarship, fraud prevention, edtech, civic tech, privacy, prompt injection, consent
+
+On Devpost: the first 25 of these (Devpost's maximum), without otari, KJSEA and consent.
 
 The Ministry of Education is named only as the source of the rules. No government logo appears on the sites, the video or the images.
 

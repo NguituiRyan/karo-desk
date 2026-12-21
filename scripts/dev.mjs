@@ -38,6 +38,20 @@ class DevServer {
     this.site = site;
   }
 
+  /**
+   * The site's exact-path rewrites from its vercel.json, such as /ke_school_fees to the
+   * page about that network. Vercel checks files first, so a rewrite applies only when
+   * no file has that path. Patterns are not supported here.
+   */
+  async rewrites() {
+    try {
+      const config = JSON.parse(await readFile(path.join(this.site.dir, "vercel.json"), "utf8"));
+      return new Map((config.rewrites || []).map((rule) => [rule.source, rule.destination]));
+    } catch {
+      return new Map();
+    }
+  }
+
   start() {
     const server = http.createServer((req, res) => this.handle(req, res).catch((error) => {
       console.error(error);
@@ -53,7 +67,15 @@ class DevServer {
 
   async handle(req, res) {
     const url = new URL(req.url, `http://127.0.0.1:${this.site.port}`);
-    const urlPath = decodeURIComponent(url.pathname);
+    let urlPath = decodeURIComponent(url.pathname);
+    const rewrites = await this.rewrites();
+    if (rewrites.has(urlPath)) {
+      try {
+        await stat(path.join(this.site.dir, urlPath));
+      } catch {
+        urlPath = rewrites.get(urlPath);
+      }
+    }
     if (urlPath.startsWith("/api/")) {
       return this.runFunction(urlPath, req, res);
     }
