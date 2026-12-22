@@ -34,7 +34,7 @@ Open **https://karo-desk.vercel.app/**. With no key, a scripted demo model on th
 
 ### Inspiration
 
-Every January about a million Kenyan families take a child to senior school. In January 2027 it is the **Grade 10** intake, the second Competency-Based Education cohort. The admission letter comes with a fee structure, and that is where the stress starts. The Ministry of Education's 2027 guidelines cap what a public school may charge parents (KES 53,554 a year at a Category A boarding school, nothing at a day school) and say no Board of Management may impose unapproved levies. Yet letters still carry development levies, "remedial" fees and even tuition, which the government already pays. Every reporting season, fake fee structures with fake bank accounts also circulate in parents' WhatsApp groups. And many families never hear about the bursaries they could ask for until it is too late.
+Every January about a million Kenyan families take a child to senior school: [1,130,459 learners sat the first KJSEA](https://www.the-star.co.ke/news/2025-12-11-nairobi-had-more-candidates-who-sat-2025-kjsea) in 2025 and joined Grade 10 in January 2026. In January 2027 it is the **Grade 10** intake, the second Competency-Based Education cohort. The admission letter comes with a fee structure, and that is where the stress starts. The Ministry of Education's 2027 guidelines cap what a public school may charge parents (KES 53,554 a year at a Category A boarding school, nothing at a day school) and say no Board of Management may impose unapproved levies. Yet letters still carry development levies, "remedial" fees and even tuition, which the government already pays. Some school heads have even demanded a "commitment fee" or a bribe for a place, payments the Ministry has [declared unlawful](https://www.standardmedia.co.ke/business/amp/education/article/2001538035/principals-warned-against-charging-illegal-fees-asking-parents-for-bribes). And a forwarded PDF is easy to alter: change the account number on a real letter, and the fees go to someone else. And many families never hear about the bursaries they could ask for until it is too late.
 
 ### What it does
 
@@ -49,6 +49,10 @@ Karo Desk ("karo" is Kiswahili for school fees) is a fee desk for parents, with 
 - **Shares a community tool.** `ke_school_fees` is a public network at `https://karo-desk.vercel.app/ke_school_fees`. Any agentic site (a school, a bursary office, a bank's school-fees product, a parents' group) can call it to check fee lines against the 2027 caps. The demo school's bursar already does, to check its own structure. That address opens a guide with the lines to copy, and a one-page example site on another host shows the call working: https://tausi-ridge.vercel.app/examples/fees-caller/.
 
 Karo Desk never pays, never collects, never links to a payment and never applies for anything. It never asks for a PIN, a password or a card.
+
+### Why the school's own site
+
+A forwarded PDF can't be trusted, but the school can vouch for its own letters. Here the school's site answers for itself, agent to agent, only after the parent agrees. At national scale, the Ministry's placement portal could answer for every school with the same contract.
 
 ### How we built it
 
@@ -122,6 +126,7 @@ The judges' batch check, run from a Devpost-style CSV with only these links, che
 | `4-school-answer.jpg` | The school confirms the letter, and the account on it is not the school's |
 | `5-bursaries.jpg` | Official bursaries that fit the family, and a letter with blanks |
 | `6-finalise-dialog.jpg` | The page asks before the irreversible step |
+| `7-community-tool.jpg` | A community tool: an example site on another host asks Karo Desk's public ke_school_fees network to check a fee letter |
 
 Upload them one at a time in this order: on Ushuru Desk, Devpost saved a batch upload out of order.
 
