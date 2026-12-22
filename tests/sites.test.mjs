@@ -459,6 +459,39 @@ test("the runtime says so when a model reply is empty, unreadable or cut off, an
   assert.ok(demo.content.length > 0);
 });
 
+test("reading a partner's tool list waits 25 s for its hidden frame, then fails; it never asks the visitor to open a window", () => {
+  const transport = readFileSync(new URL("../sites/karo/runtime/action-transport.js", import.meta.url), "utf8");
+  const discover = transport.slice(transport.indexOf("async function discoverRemoteActions"), transport.indexOf("export async function serveActionBridge"));
+  assert.doesNotMatch(discover, /client\.connect\(true\)/, "the tool list must not fall back to a window");
+  assert.match(discover, /\n    await client\.connect\(\);\r?\n/);
+  // A changing action still opens the partner's own window, where the visitor approves it.
+  assert.match(discover, /executor\.connect\(definition\.effect !== "read" \|\| definition\.availability === "top-level", signal\)/);
+  // Read-only tools reuse the frame that listed them.
+  assert.match(discover, /shared = new SharedFrame\(url, brand, client\)/);
+});
+
+test("the consent card states the token limit the runtime enforces, not a guess", () => {
+  const read = (file) => readFileSync(new URL(`../sites/karo/runtime/${file}`, import.meta.url), "utf8");
+  assert.match(read("runner.js"), /allowance = new Allowance\(undefined, ctx\.allowance\);\r?\n\s*const est = \{ limit: allowance\.limit,/);
+  assert.doesNotMatch(read("runner.js"), /totalTokens: Math\.round\(\(requestText\.length \+ 300\) \/ 4\) \* 2/);
+  assert.match(read("runner.js"), /maxReply: ctx\.allowance\?\.room\(messages, toolSchemas\)/);
+  assert.match(read("ui.js"), /may use up to \$\{Number\(info\.est\.limit\)\.toLocaleString\("en"\)\} of your AI tokens/);
+  assert.match(read("llm.js"), /stream_options: \{ include_usage: true \}/);
+});
+
+test("Karo Desk asks the school only whether the letter is genuine, and the school answers without its clerk", () => {
+  const karo = readFileSync(new URL("../sites/karo/karo_desk.hocon", import.meta.url), "utf8");
+  const school = readFileSync(new URL("../sites/tausi-ridge/tausi_ridge.hocon", import.meta.url), "utf8");
+  assert.match(karo, /only to verify the admission letter whose codes it received privately; never ask it for fees or an account/);
+  assert.doesNotMatch(karo, /share the school's official fee structure and payment account/);
+  assert.match(school, /call website_verify_admission once, and do not ask admissions_clerk, even if the request mentions fees or an account/);
+  // The built networks carry the same words, and so does the no-key demo model's request.
+  assert.match(readFileSync(new URL("../sites/karo/karo_desk.network.json", import.meta.url), "utf8"), /only to verify the admission letter/);
+  assert.match(readFileSync(new URL("../sites/tausi-ridge/tausi_ridge.network.json", import.meta.url), "utf8"), /do not ask admissions_clerk/);
+  const demo = readFileSync(new URL("../sites/karo/api/_lib/scripted-model.js", import.meta.url), "utf8");
+  assert.match(demo, /request: "Please verify the Grade 10 admission letter whose codes you received privately\." /);
+});
+
 test("the runtime's consent card marks a shortened request, the chat input has a name, a partner's bridge gets 25 s, and both runtime copies match", () => {
   const ui = readFileSync(new URL("../sites/karo/runtime/ui.js", import.meta.url), "utf8");
   assert.match(ui, /requestText\.length > 140 \? `\$\{info\.requestText\.slice\(0, 140\)\}…`/);
@@ -467,7 +500,7 @@ test("the runtime's consent card marks a shortened request, the chat input has a
   // A partner's hidden bridge frame can take more than 10 s to load right after a deploy.
   const transport = readFileSync(new URL("../sites/karo/runtime/action-transport.js", import.meta.url), "utf8");
   assert.match(transport, /popup \? 120000 : 25000\)/);
-  for (const file of ["ui.js", "llm.js", "cruse-render.js", "action-transport.js", "turn-status.js", "README.md"]) {
+  for (const file of ["ui.js", "llm.js", "cruse-render.js", "action-transport.js", "turn-status.js", "allowance.js", "runner.js", "engine.js", "README.md"]) {
     const karo = readFileSync(new URL(`../sites/karo/runtime/${file}`, import.meta.url), "utf8");
     const school = readFileSync(new URL(`../sites/tausi-ridge/runtime/${file}`, import.meta.url), "utf8");
     assert.equal(karo, school, `runtime/${file} differs between the two sites`);

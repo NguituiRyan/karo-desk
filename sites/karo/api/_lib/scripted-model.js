@@ -312,7 +312,7 @@ function deskStep(tools, request, done) {
     const answer = doneWith(done, partner);
     if (!answer) {
       if (!has(tools, partner)) return say("The school's site is not available to me right now. Call the school on the number on its official site.");
-      return call(partner, { request: "Please verify the Grade 10 admission letter whose codes you received privately, and share the official fees and account." });
+      return call(partner, { request: "Please verify the Grade 10 admission letter whose codes you received privately." });
     }
     if (noAnswer(answer)) {
       return say(noAnswerSentence(answer,
