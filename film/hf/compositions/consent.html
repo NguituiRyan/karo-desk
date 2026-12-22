@@ -1,0 +1,36 @@
+<template>
+  <style>
+    #root { position: absolute; inset: 0; overflow: hidden; --k: 1.25; }
+  </style>
+  <div id="root" data-composition-id="consent" data-start="0" data-duration="6.6" data-width="1920" data-height="1080">
+    <div class="kd-paper"></div>
+    <div class="kd-cam" id="consent-cam">
+      <div class="kd-window">
+        <div class="kd-bar"><i></i><i></i><i></i><span class="kd-url">karo-desk.vercel.app</span></div>
+        <div class="kd-screen">
+          <!-- PLACEHOLDER take; the new recording holds the consent card on "It asks before contacting the school's site". -->
+          <video id="consent-video" class="clip" src="assets/footage/s4.mp4" data-start="0" data-duration="6.6" data-media-start="5.1" data-track-index="1" muted playsinline></video>
+          <div class="kd-page">
+            <div class="kd-mark" id="consent-m1" style="left: 852px; top: 435px; width: 300px; height: 150px"><svg><path /></svg><span class="kd-note">Asks first</span></div>
+            <div class="kd-mark" id="consent-m2" style="left: 858px; top: 466px; width: 290px; height: 22px"><svg><path /></svg><span class="kd-note">Up to 15,000 of your AI tokens</span></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <script>
+    (function () {
+      const K = 1.25;
+      const tl = gsap.timeline({ paused: true });
+      KD.camMoves(tl, document.getElementById("consent-cam"), K, [
+        { s: 1.25 },
+        { t: 0, rect: [830, 280, 420, 420], s: 1.6, dur: 0.6, ease: "expo.out" }, // "Now ask Karo Desk to check the letter"
+        { t: 3.3, rect: [852, 435, 300, 150], s: 2.4, dur: 0.75, ease: "power3.inOut" }, // the consent card
+        { t: 6.05, rect: [880, 585, 60, 24], s: 3.2, anchor: [960, 560], dur: 0.55, ease: "power3.in" }, // into Allow
+      ]);
+      KD.mark(tl, document.getElementById("consent-m1"), { t: 3.75, out: 5.95, k: K, s: 2.4, kind: "ring", seed: 21 });
+      KD.mark(tl, document.getElementById("consent-m2"), { t: 4.5, out: 5.95, k: K, s: 2.4, kind: "under", seed: 22, below: true });
+      window.__timelines["consent"] = tl;
+    })();
+  </script>
+</template>

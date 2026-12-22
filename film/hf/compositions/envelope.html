@@ -1,0 +1,136 @@
+<template>
+  <style>
+    #root { position: absolute; inset: 0; overflow: hidden; }
+    #envelope-world { position: absolute; inset: 0; transform-origin: 470px 620px; }
+    .envelope-card {
+      position: absolute; top: 452px; width: 560px; height: 344px; border-radius: 12px; overflow: hidden; background: #fff;
+      box-shadow: 0 22px 50px rgba(29, 37, 80, 0.22), 0 0 0 1px rgba(29, 37, 80, 0.06); opacity: 0;
+    }
+    .envelope-card .bar { height: 28px; background: #eceef7; border-bottom: 1px solid #dfe2ef; font: 400 15px/28px var(--mono); color: #3a4270; text-align: center; }
+    .envelope-card img { display: block; width: 560px; height: 316px; object-fit: cover; object-position: top left; }
+    #envelope-karo { left: 190px; }
+    #envelope-tausi { left: 1170px; }
+    #envelope-tausi .bar { background: #f3ece4; color: var(--maroon); }
+    .envelope-host { position: absolute; top: 812px; width: 560px; text-align: center; font: 600 30px/1 var(--sans); color: var(--ink); opacity: 0; }
+    #envelope-host-karo { left: 190px; }
+    #envelope-host-tausi { left: 1170px; color: var(--maroon); }
+    #envelope-paths { position: absolute; inset: 0; overflow: visible; }
+    #envelope-paths .dash { fill: none; stroke: var(--ink-soft); stroke-width: 3; stroke-dasharray: 2 14; stroke-linecap: round; }
+    #envelope-paths .bubble { fill: rgba(255, 255, 255, 0.85); stroke: var(--ink); stroke-width: 3.5; stroke-linejoin: round; }
+    #envelope-ai { position: absolute; left: 810px; top: 128px; width: 300px; text-align: center; font: 700 34px/1 var(--serif); color: var(--ink); opacity: 0; }
+    #envelope-never { position: absolute; left: 1145px; top: 222px; font: 700 34px/1.15 var(--sans); color: var(--red); white-space: nowrap; opacity: 0; }
+    #envelope-env { position: absolute; left: 0; top: 0; width: 250px; height: 160px; opacity: 0; }
+    #envelope-env .paper {
+      position: absolute; inset: 0; border-radius: 6px; background: #fffdf8; border: 2px solid #cdd2e6;
+      box-shadow: 0 16px 30px rgba(29, 37, 80, 0.25);
+    }
+    #envelope-env svg { position: absolute; inset: 0; }
+    #envelope-env .seal {
+      position: absolute; left: 50%; top: 58%; width: 92px; height: 92px; margin: -46px 0 0 -46px; border-radius: 50%;
+      background: var(--gold); color: var(--ink); font: 700 15px/1.05 var(--sans); text-align: center; padding-top: 28px; letter-spacing: 0.02em;
+      box-shadow: inset 0 0 0 4px rgba(255, 255, 255, 0.35);
+    }
+    .envelope-chip {
+      position: absolute; left: 50%; top: 100%; margin-top: 12px; transform: translateX(-50%); white-space: nowrap;
+      padding: 7px 14px; border-radius: 8px; background: #fff; color: var(--ink); font: 600 22px/1 var(--mono);
+      box-shadow: 0 8px 18px rgba(29, 37, 80, 0.18);
+    }
+    #envelope-chip-back { opacity: 0; font-family: var(--sans); color: var(--maroon); }
+  </style>
+  <div id="root" data-composition-id="envelope" data-start="0" data-duration="6.1" data-width="1920" data-height="1080">
+    <div class="kd-paper"></div>
+    <div id="envelope-world">
+      <svg id="envelope-paths" viewBox="0 0 1920 1080">
+        <defs>
+          <mask id="envelope-mask-out" maskUnits="userSpaceOnUse" x="0" y="0" width="1920" height="1080"><path id="envelope-reveal-out" d="M640 540 Q960 400 1280 540" stroke="#fff" stroke-width="16" fill="none" pathLength="1" stroke-dasharray="1" stroke-dashoffset="1" /></mask>
+          <mask id="envelope-mask-back" maskUnits="userSpaceOnUse" x="0" y="0" width="1920" height="1080"><path id="envelope-reveal-back" d="M1280 700 Q960 860 640 700" stroke="#fff" stroke-width="16" fill="none" pathLength="1" stroke-dasharray="1" stroke-dashoffset="1" /></mask>
+        </defs>
+        <path class="dash" d="M640 540 Q960 400 1280 540" mask="url(#envelope-mask-out)" />
+        <path class="dash" d="M1280 700 Q960 860 640 700" mask="url(#envelope-mask-back)" />
+        <!-- The AI model's speech bubble: it stays empty. -->
+        <path id="envelope-bubble" class="bubble" d="M830 190 Q830 175 845 175 L1075 175 Q1090 175 1090 190 L1090 300 Q1090 315 1075 315 L985 315 L955 352 L950 315 L845 315 Q830 315 830 300 Z" pathLength="1" stroke-dasharray="1" stroke-dashoffset="1" />
+      </svg>
+      <div id="envelope-ai">AI model</div>
+      <div id="envelope-never">never reads them</div>
+      <div class="envelope-card" id="envelope-karo"><div class="bar">karo-desk.vercel.app</div><img src="assets/stills/karo-check.jpg" alt="" /></div>
+      <div class="envelope-card" id="envelope-tausi"><div class="bar">tausi-ridge.vercel.app</div><img src="assets/stills/tausi-letter.jpg" alt="" /></div>
+      <div class="envelope-host" id="envelope-host-karo">Karo Desk</div>
+      <div class="envelope-host" id="envelope-host-tausi">the school's own site</div>
+      <div id="envelope-env">
+        <div class="paper"></div>
+        <svg viewBox="0 0 250 160"><path d="M4 6 L125 92 L246 6" fill="none" stroke="#1d2550" stroke-opacity="0.45" stroke-width="2.5" /><path d="M4 154 L100 80 M246 154 L150 80" fill="none" stroke="#1d2550" stroke-opacity="0.2" stroke-width="2" /></svg>
+        <div class="seal">PRIVATE<br />CONTEXT</div>
+        <div class="envelope-chip" id="envelope-chip-out">TRS/G10/27/0417 · TR-K7Q4</div>
+        <div class="envelope-chip" id="envelope-chip-back">the school's record</div>
+      </div>
+    </div>
+  </div>
+  <script>
+    (function () {
+      const DUR = 6.1;
+      const tl = gsap.timeline({ paused: true });
+      const proxy = { t: 0 };
+      const env = document.getElementById("envelope-env");
+      const q = (a, c, b, u) => (1 - u) * (1 - u) * a + 2 * (1 - u) * u * c + u * u * b;
+      const OUT = [[640, 540], [960, 400], [1280, 540]];
+      const BACK = [[1280, 700], [960, 860], [640, 700]];
+      const at = (P, u) => [q(P[0][0], P[1][0], P[2][0], u), q(P[0][1], P[1][1], P[2][1], u)];
+      const slope = (P, u) => {
+        const a = at(P, Math.max(0, u - 0.01));
+        const b = at(P, Math.min(1, u + 0.01));
+        return Math.atan2(b[1] - a[1], b[0] - a[0]);
+      };
+      // The envelope's whole trip is a function of time: out under the empty bubble, in, and back.
+      function renderAt(t) {
+        let p;
+        let rot = 0;
+        let s = 1;
+        if (t < 1.25) {
+          p = [560, 600];
+          s = 0.6 + 0.4 * KD.ease.outExpo(KD.seg(t, 0.9, 1.25));
+        } else if (t < 2.7) {
+          const u = KD.ease.inOut2(KD.seg(t, 1.25, 2.7));
+          p = at(OUT, u);
+          rot = slope(OUT, u) * 0.35;
+          s = 1 + 0.16 * Math.sin(u * Math.PI);
+        } else if (t < 3.25) {
+          const u = KD.seg(t, 2.7, 3.25);
+          p = [KD.lerp(1280, 1300, Math.sin(u * Math.PI)), KD.lerp(540, 700, KD.ease.inOut2(u))];
+          s = 1 - 0.12 * Math.sin(u * Math.PI);
+        } else if (t < 4.95) {
+          const u = KD.ease.inOut2(KD.seg(t, 3.25, 4.95));
+          p = at(BACK, u);
+          rot = (slope(BACK, u) - Math.PI) * 0.35;
+          s = 1 + 0.16 * Math.sin(u * Math.PI);
+        } else {
+          const u = KD.ease.inOut2(KD.seg(t, 4.95, 5.3));
+          p = [KD.lerp(640, 470, u), KD.lerp(700, 620, u)];
+          s = 1 - 0.55 * u;
+        }
+        env.style.transform = "translate(" + (p[0] - 125).toFixed(1) + "px," + (p[1] - 80).toFixed(1) + "px) rotate(" + ((rot * 180) / Math.PI).toFixed(2) + "deg) scale(" + s.toFixed(3) + ")";
+      }
+      tl.fromTo(proxy, { t: 0 }, { t: DUR, duration: DUR, ease: "none", onUpdate: () => renderAt(proxy.t) }, 0);
+
+      // Arrive: the Allow click opens onto the paper.
+      tl.fromTo("#envelope-world", { scale: 1.08, opacity: 0 }, { scale: 1, opacity: 1, duration: 0.35, ease: "expo.out" }, 0);
+      tl.fromTo("#envelope-karo", { opacity: 0, y: 40 }, { opacity: 1, y: 0, duration: 0.45, ease: "expo.out" }, 0.1);
+      tl.fromTo("#envelope-tausi", { opacity: 0, y: 40 }, { opacity: 1, y: 0, duration: 0.45, ease: "expo.out" }, 0.22);
+      tl.fromTo(".envelope-host", { opacity: 0 }, { opacity: 1, duration: 0.25, ease: "power2.out", stagger: 0.12 }, 0.45);
+      tl.fromTo("#envelope-bubble", { strokeDashoffset: 1 }, { strokeDashoffset: 0, duration: 0.55, ease: "none" }, 0.5);
+      tl.fromTo("#envelope-ai", { opacity: 0 }, { opacity: 1, duration: 0.2, ease: "power2.out" }, 0.95);
+      tl.fromTo("#envelope-reveal-out", { strokeDashoffset: 1 }, { strokeDashoffset: 0, duration: 0.8, ease: "power1.inOut" }, 0.7);
+      tl.fromTo(env, { opacity: 0 }, { opacity: 1, duration: 0.15, ease: "none" }, 0.9);
+      // At the school's site the codes go in and the school's record comes back.
+      tl.to("#envelope-chip-out", { opacity: 0, duration: 0.12, ease: "power2.in" }, 2.85);
+      tl.fromTo("#envelope-chip-back", { opacity: 0 }, { opacity: 1, duration: 0.15, ease: "power2.out" }, 3.0);
+      tl.fromTo("#envelope-reveal-back", { strokeDashoffset: 1 }, { strokeDashoffset: 0, duration: 0.7, ease: "power1.inOut" }, 3.0);
+      // "so no AI model reads them": the bubble is still empty.
+      tl.fromTo("#envelope-never", { opacity: 0, filter: "blur(5px)" }, { opacity: 1, filter: "blur(0px)", duration: 0.2, ease: "power2.out" }, 3.6);
+      // Push into Karo Desk's page for the school's answer (answer.html).
+      tl.to("#envelope-world", { scale: 2.6, duration: 0.75, ease: "power3.in" }, 5.35);
+      tl.to("#envelope-world", { opacity: 0, duration: 0.2, ease: "power2.in" }, 5.9);
+
+      window.__timelines["envelope"] = tl;
+    })();
+  </script>
+</template>

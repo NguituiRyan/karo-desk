@@ -1,0 +1,155 @@
+<template>
+  <style>
+    #root { position: absolute; inset: 0; overflow: hidden; }
+    #ledger-sheet { position: absolute; inset: 0; }
+    #ledger-head { position: absolute; left: 214px; top: 168px; font: 700 66px/88px var(--mono); color: var(--ink); white-space: nowrap; clip-path: inset(0 100% 0 0); }
+    #ledger-head-mark { left: 214px; top: 178px; width: 560px; height: 70px; }
+    #ledger-sub { position: absolute; left: 216px; top: 268px; font: 600 32px/44px var(--sans); color: var(--ink-soft); white-space: nowrap; }
+    #ledger-sub .w { display: inline-block; }
+    #ledger-cap { position: absolute; left: 216px; top: 352px; font: 700 22px/44px var(--sans); color: var(--red); letter-spacing: 0.12em; text-transform: uppercase; opacity: 0; }
+    .ledger-row { position: absolute; left: 216px; width: 760px; height: 88px; clip-path: inset(0 100% 0 0); }
+    .ledger-row .host { font: 700 27px/44px var(--mono); color: var(--ink); white-space: nowrap; }
+    .ledger-row .what { font: 400 27px/44px var(--sans); color: var(--ink-soft); white-space: nowrap; }
+    #ledger-row4 .host { color: var(--red); font-family: var(--serif); font-style: italic; font-size: 34px; }
+    #ledger-row4 .what { color: var(--red); }
+    .ledger-tick { position: absolute; left: 176px; width: 36px; height: 36px; overflow: visible; }
+    .ledger-tick path { fill: none; stroke: var(--red); stroke-width: 5; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 1; stroke-dashoffset: 1; }
+
+    .ledger-card {
+      position: absolute; left: 1010px; top: 150px; width: 830px; border-radius: 14px; overflow: hidden; background: #ffffff;
+      box-shadow: 0 24px 60px rgba(29, 37, 80, 0.22), 0 0 0 1px rgba(29, 37, 80, 0.06);
+    }
+    .ledger-card .bar { height: 50px; background: #eceef7; border-bottom: 1px solid #dfe2ef; font: 600 21px/50px var(--sans); color: #3a4270; padding-left: 24px; white-space: nowrap; }
+    #ledger-slip .body { padding: 22px 28px 26px; }
+    #ledger-slip .src { font: 400 20px/30px var(--sans); color: var(--ink-soft); margin-bottom: 14px; }
+    #ledger-slip .code { font: 400 22px/34px var(--mono); color: var(--ink); padding: 12px 16px; border-radius: 8px; background: #f4f5fb; margin-top: 12px; opacity: 0; white-space: pre-wrap; }
+    #ledger-slip .code mark { color: var(--ink); background: linear-gradient(90deg, rgba(242, 169, 59, 0.7) 0 100%) no-repeat 0 60% / 0% 70%; }
+
+    #ledger-print { height: 800px; }
+    #ledger-print .body { position: absolute; left: 0; top: 50px; right: 0; bottom: 0; overflow: hidden; }
+    #ledger-lines { position: absolute; left: 24px; right: 24px; top: 16px; }
+    #ledger-lines div { font: 400 19px/30px var(--mono); color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; opacity: 0; }
+    #ledger-lines .cmd { color: var(--blue); font-weight: 700; }
+    #ledger-lines .ok b { color: var(--green); font-weight: 700; }
+    #ledger-lines .info b { color: var(--ink-soft); font-weight: 700; }
+    #ledger-lines .res { font: 700 26px/58px var(--sans); overflow: visible; }
+    #ledger-lines .res b {
+      display: inline-block; color: #c63c37; border: 4px solid #c63c37; border-radius: 8px; padding: 0 12px; line-height: 40px;
+      letter-spacing: 0.08em; margin-left: 6px; mix-blend-mode: multiply;
+    }
+    #ledger-lines .res span { font: 400 19px/30px var(--sans); color: var(--ink-soft); margin-left: 14px; }
+  </style>
+  <div id="root" data-composition-id="ledger" data-start="0" data-duration="8.7" data-width="1920" data-height="1080">
+    <div class="kd-paper"></div>
+    <div id="ledger-sheet">
+      <!-- Karo Desk's public fee checker, drawn as a ledger of who may call it. -->
+      <div id="ledger-head">ke_school_fees</div>
+      <div class="kd-mark" id="ledger-head-mark" style="position: absolute"><svg><path /></svg></div>
+      <div id="ledger-sub"><span class="w">Karo</span> <span class="w">Desk's</span> <span class="w">public</span> <span class="w">fee</span> <span class="w">checker</span></div>
+      <div id="ledger-cap">Who calls it</div>
+      <div class="ledger-row" id="ledger-row1" style="top: 396px"><div class="host">karo-desk.vercel.app</div><div class="what">Karo Desk's own page</div></div>
+      <div class="ledger-row" id="ledger-row2" style="top: 484px"><div class="host">tausi-ridge.vercel.app</div><div class="what">the school's bursar view</div></div>
+      <div class="ledger-row" id="ledger-row3" style="top: 572px"><div class="host">tausi-ridge.vercel.app/examples/fees-caller/</div><div class="what">"Fee helper", an example caller</div></div>
+      <div class="ledger-row" id="ledger-row4" style="top: 660px"><div class="host">any school or bursary site</div><div class="what">the checker is public</div></div>
+      <svg class="ledger-tick" id="ledger-tick1" style="top: 400px" viewBox="0 0 36 36"><path d="M4 18 L14 29 L33 4" pathLength="1" /></svg>
+      <svg class="ledger-tick" id="ledger-tick2" style="top: 488px" viewBox="0 0 36 36"><path d="M4 19 L14 29 L32 5" pathLength="1" /></svg>
+      <svg class="ledger-tick" id="ledger-tick3" style="top: 576px" viewBox="0 0 36 36"><path d="M5 18 L14 30 L33 4" pathLength="1" /></svg>
+
+      <!-- The example caller's own published file: three real lines. -->
+      <div class="ledger-card" id="ledger-slip">
+        <div class="bar">fees_caller.network.json · the example caller</div>
+        <div class="body">
+          <div class="src">tausi-ridge.vercel.app/examples/fees-caller/</div>
+          <div class="code" id="ledger-code1">"tools": [ …, "https://karo-desk.vercel.app/<mark>ke_school_fees</mark>" ]</div>
+          <div class="code" id="ledger-code2">"https://karo-desk.vercel.app/<mark>ke_school_fees</mark>": "Karo Desk school fee checker"</div>
+          <div class="code" id="ledger-code3">- To check a school's fee structure against the Ministry's 2027 caps, ask <mark>ke_school_fees</mark> with the school's category and each fee line's wording exactly as written with its yearly amount in KES, and nothing else.</div>
+        </div>
+      </div>
+
+      <!-- The challenge's own checker, run on the live sites: its real lines. -->
+      <div class="ledger-card" id="ledger-print">
+        <div class="bar">The challenge's conformance check · live sites</div>
+        <div class="body"><div id="ledger-lines">
+          <div class="cmd">$ node conformance/check_site.mjs https://karo-desk.vercel.app</div>
+          <div class="ok"><b>PASS</b> S1 site.url: The URL leads to a published agent-manifest.json</div>
+          <div class="ok"><b>PASS</b> S2 site.https: The site uses HTTPS</div>
+          <div class="ok"><b>PASS</b> M1 manifest.read: agent-manifest.json is a public JSON object</div>
+          <div class="ok"><b>PASS</b> M2 manifest.cors: Other sites can read agent-manifest.json (CORS)</div>
+          <div class="ok"><b>PASS</b> M3 manifest.networks: The manifest lists each network&#x27;s name, front_man and hocon</div>
+          <div class="ok"><b>PASS</b> M4 manifest.router: The manifest names a default or BYOK LLM router</div>
+          <div class="ok"><b>PASS</b> M5 manifest.peer_policy: The manifest states a peer policy</div>
+          <div class="ok"><b>PASS</b> L1 links.read: links.json, when published, is public JSON</div>
+          <div class="ok"><b>PASS</b> N1 network.read: The network file is public</div>
+          <div class="ok"><b>PASS</b> N2 network.cors: Other sites can read the network file (CORS)</div>
+          <div class="ok"><b>PASS</b> N3 network.parse: The network file is a JSON or HOCON object</div>
+          <div class="ok"><b>PASS</b> N4 network.data_only: The network is resolved data</div>
+          <div class="ok"><b>PASS</b> N5 network.agents: The network has one or more agents with unique names</div>
+          <div class="ok"><b>PASS</b> N6 network.front_agent: The manifest&#x27;s front_man is an agent in the network</div>
+          <div class="ok"><b>PASS</b> N7 network.model: At least one agent has instructions</div>
+          <div class="ok"><b>PASS</b> N8 network.references: Every tool an agent lists can be found</div>
+          <div class="ok"><b>PASS</b> N9 network.peers: Partner network URLs use HTTPS and end in a network name</div>
+          <div class="ok"><b>PASS</b> N10 network.grounded: The site offers a grounded capability: MCP, a site action, or a coded or toolbox tool</div>
+          <div class="ok"><b>PASS</b> N11 network.private_context: Private-context allow rules name their fields</div>
+          <div class="ok"><b>PASS</b> N12 network.coded_tools: Coded tools come with a declared bundle</div>
+          <div class="ok"><b>PASS</b> F1 files.secrets: No API key in the public files</div>
+          <div class="ok"><b>PASS</b> R1 runtime.reference: How the reference runtime would run the network (not a spec rule)</div>
+          <div class="ok"><b>PASS</b> P1 page.runs: The page runs its published network on a model</div>
+          <div class="info"><b>INFO</b> P2 page.model: A real model accepts the page&#x27;s request</div>
+          <div class="ok"><b>PASS</b> P3 page.grounded: The agents call a grounded capability</div>
+          <div class="ok"><b>PASS</b> P4 page.asks: The page asks before an action marked irreversible</div>
+          <div class="ok"><b>PASS</b> P5 page.partner: The page asks before it contacts a partner</div>
+          <div class="ok"><b>PASS</b> P6 page.key: The visitor&#x27;s key goes only to the model router</div>
+          <div class="res">Result: <b>PASS</b><span>The files and the page meet the Stage 1 criteria.</span></div>
+          <div class="cmd">$ node conformance/check_site.mjs https://tausi-ridge.vercel.app</div>
+          <div class="res">Result: <b>PASS</b><span>The files and the page meet the Stage 1 criteria.</span></div>
+        </div></div>
+      </div>
+    </div>
+  </div>
+  <script>
+    (function () {
+      const tl = gsap.timeline({ paused: true });
+      // "Karo Desk also publishes a public fee checker…"
+      tl.fromTo("#ledger-head", { clipPath: "inset(0 100% 0 0)" }, { clipPath: "inset(0 0% 0 0)", duration: 0.5, ease: "power1.inOut" }, 0.2);
+      KD.mark(tl, document.getElementById("ledger-head-mark"), { t: 0.72, k: 1, s: 1, kind: "under", seed: 61 });
+      KD.words(tl, document.getElementById("ledger-sub"), 0.85, 0.1);
+      tl.fromTo("#ledger-cap", { opacity: 0 }, { opacity: 1, duration: 0.2, ease: "power2.out" }, 1.3);
+      // "…that any school or bursary site can call."
+      ["#ledger-row1", "#ledger-row2", "#ledger-row3", "#ledger-row4"].forEach((r, i) => {
+        tl.fromTo(r, { clipPath: "inset(0 100% 0 0)" }, { clipPath: "inset(0 0% 0 0)", duration: 0.42, ease: "power1.inOut" }, 1.5 + i * 0.42);
+      });
+      ["#ledger-tick1", "#ledger-tick2", "#ledger-tick3"].forEach((k, i) => {
+        tl.fromTo(k + " path", { strokeDashoffset: 1 }, { strokeDashoffset: 0, duration: 0.16, ease: "none" }, 1.9 + i * 0.42);
+      });
+      // The example caller's file slides in; each mention of the checker is highlighted.
+      tl.fromTo("#ledger-slip", { x: 980 }, { x: 0, duration: 0.6, ease: "expo.out" }, 2.3);
+      ["#ledger-code1", "#ledger-code2", "#ledger-code3"].forEach((c, i) => {
+        tl.fromTo(c, { opacity: 0, y: 12 }, { opacity: 1, y: 0, duration: 0.25, ease: "power2.out" }, 2.6 + i * 0.4);
+        tl.fromTo(c + " mark", { backgroundSize: "0% 70%" }, { backgroundSize: "100% 70%", duration: 0.25, ease: "power2.out" }, 2.85 + i * 0.4);
+      });
+      tl.to("#ledger-slip", { x: 980, duration: 0.45, ease: "power3.in" }, 4.45);
+
+      // "Both sites pass the challenge's conformance check." The printout feeds in and prints.
+      tl.fromTo("#ledger-print", { x: 980 }, { x: 0, duration: 0.55, ease: "expo.out" }, 4.7);
+      const lines = Array.from(document.querySelectorAll("#ledger-lines div"));
+      const LH = 30;
+      const ROWS = 22;
+      let at = 5.1;
+      let scrolled = 0;
+      lines.forEach((el, i) => {
+        tl.fromTo(el, { opacity: 0 }, { opacity: 1, duration: 0.04, ease: "none" }, at);
+        if (i >= ROWS) {
+          const y = -(i - ROWS + 1) * LH - (i > 29 ? 28 : 0);
+          tl.fromTo("#ledger-lines", { y: scrolled }, { y, duration: 0.05, ease: "none", immediateRender: false }, at);
+          scrolled = y;
+        }
+        const stamp = el.classList.contains("res") ? el.querySelector("b") : null;
+        if (stamp) tl.fromTo(stamp, { scale: 1.7, rotation: -5 }, { scale: 1, rotation: -5, duration: 0.2, ease: "back.out(1.6)" }, at + 0.02);
+        at += el.classList.contains("cmd") ? 0.3 : el.classList.contains("res") ? 0.32 : 0.052;
+      });
+      // Clear the page for the end card; the paper stays.
+      tl.to("#ledger-sheet", { opacity: 0, duration: 0.3, ease: "power2.in" }, 8.4);
+      window.__timelines["ledger"] = tl;
+    })();
+  </script>
+</template>

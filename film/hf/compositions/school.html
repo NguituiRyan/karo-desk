@@ -1,0 +1,85 @@
+<template>
+  <style>
+    #root { position: absolute; inset: 0; overflow: hidden; --k: 1.25; }
+    .school-chip {
+      position: absolute; left: 0; top: 0; padding: 12px 22px; border-radius: 10px; opacity: 0; white-space: nowrap;
+      background: #fffdf6; color: var(--ink); font: 700 40px/1 var(--mono); letter-spacing: 0.02em;
+      border: 2px solid var(--maroon-gold); box-shadow: 0 16px 36px rgba(29, 37, 80, 0.28);
+    }
+  </style>
+  <div id="root" data-composition-id="school" data-start="0" data-duration="10.3" data-width="1920" data-height="1080">
+    <!-- The school's own world: its stationery, its site. -->
+    <div class="kd-cam" id="school-sheet">
+      <div class="kd-paper tausi"></div>
+      <div class="kd-cam" id="school-cam">
+        <div class="kd-window">
+          <div class="kd-bar"><i></i><i></i><i></i><span class="kd-url">tausi-ridge.vercel.app</span></div>
+          <div class="kd-screen">
+            <video id="school-video" class="clip" src="assets/footage/s3.mp4" data-start="0" data-duration="5.4" data-media-start="0.3" data-track-index="1" muted playsinline></video>
+            <div class="kd-page">
+              <div class="kd-mark" id="school-m1" style="left: 140px; top: 100px; width: 300px; height: 28px"><svg><path /></svg><span class="kd-note">A fictional demo school</span></div>
+              <div class="kd-mark" id="school-m2" style="left: 215px; top: 238px; width: 190px; height: 54px"><svg><path /></svg><span class="kd-note">Admission number and check code</span></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <!-- Karo Desk's page, where the two codes are typed. -->
+    <div class="kd-cam" id="school-karo">
+      <div class="kd-paper"></div>
+      <div class="kd-cam" id="school-cam2">
+        <div class="kd-window">
+          <div class="kd-bar"><i></i><i></i><i></i><span class="kd-url">karo-desk.vercel.app</span></div>
+          <div class="kd-screen">
+            <video id="school-video2" class="clip" data-hf-media-start-basis="local" src="assets/footage/s4.mp4" data-start="5.2" data-duration="5.1" data-media-start="0" data-track-index="2" muted playsinline></video>
+            <div class="kd-page">
+              <div class="kd-mark" id="school-m3" style="left: 62px; top: 212px; width: 500px; height: 38px"><svg><path /></svg><span class="kd-note">Typed on the page, never in the chat</span></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="school-chip" id="school-chip1">TRS/G10/27/0417</div>
+    <div class="school-chip" id="school-chip2">TR-K7Q4</div>
+  </div>
+  <script>
+    (function () {
+      const K = 1.25;
+      const tl = gsap.timeline({ paused: true });
+      // A new sheet is laid on top: the school's stationery slides up over Karo Desk's page.
+      tl.fromTo("#school-sheet", { y: 1080 }, { y: 0, duration: 0.5, ease: "power3.out" }, 0);
+
+      const FOCUS = { rect: [60, 90, 720, 320], s: 1.6 };
+      const last = KD.camMoves(tl, document.getElementById("school-cam"), K, [
+        { s: 1.0 },
+        { t: 2.85, rect: FOCUS.rect, s: FOCUS.s, dur: 0.6 }, // the letter, with its two codes
+      ]);
+      KD.mark(tl, document.getElementById("school-m1"), { t: 3.35, out: 4.4, k: K, s: FOCUS.s, kind: "under", seed: 12, below: true });
+      KD.mark(tl, document.getElementById("school-m2"), { t: 4.45, out: 5.05, k: K, s: FOCUS.s, kind: "ring", seed: 13, below: true });
+
+      // Carry across: the two codes lift off the school's letter and land in Karo Desk's fields.
+      const DEST = { rect: [40, 60, 760, 300], s: 1.55 };
+      const c1 = KD.camFor(K, FOCUS);
+      const c2 = KD.camFor(K, DEST);
+      const onStage = (c, px, py) => {
+        const p = KD.pageToStage(K, px, py);
+        return [p[0] * c.scale + c.x, p[1] * c.scale + c.y];
+      };
+      const chips = [
+        { el: "#school-chip1", from: onStage(c1, 301, 252), to: onStage(c2, 148, 230), lift: -70 },
+        { el: "#school-chip2", from: onStage(c1, 256, 279), to: onStage(c2, 390, 230), lift: 40 },
+      ];
+      chips.forEach((ch, i) => {
+        tl.fromTo(ch.el, { opacity: 0, xPercent: -50, yPercent: -50, x: ch.from[0], y: ch.from[1], scale: 0.85 }, { opacity: 1, scale: 1.15, y: ch.from[1] + ch.lift, duration: 0.3, ease: "expo.out" }, 5.0 + i * 0.06);
+        tl.to(ch.el, { x: ch.to[0], y: ch.to[1], scale: 0.62, duration: 0.65, ease: "power2.inOut" }, 5.45 + i * 0.06);
+        tl.to(ch.el, { opacity: 0, duration: 0.18, ease: "power2.in" }, 6.12 + i * 0.06);
+      });
+      tl.fromTo("#school-sheet", { x: 0 }, { x: -1920, duration: 0.55, ease: "power3.in", immediateRender: false }, 5.1);
+      KD.camMoves(tl, document.getElementById("school-cam2"), K, [DEST]);
+      tl.fromTo("#school-karo", { x: 1920 }, { x: 0, duration: 0.6, ease: "expo.out" }, 5.3);
+      KD.mark(tl, document.getElementById("school-m3"), { t: 7.4, k: K, s: DEST.s, kind: "under", seed: 14, below: true });
+
+      window.__timelines["school"] = tl;
+    })();
+  </script>
+</template>

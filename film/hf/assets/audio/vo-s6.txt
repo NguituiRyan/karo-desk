@@ -1,0 +1,1 @@
+Before anything irreversible, like locking the fee report, the page itself asks first. It never takes money, PINs or passwords.

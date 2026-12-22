@@ -1,0 +1,205 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=1920, height=1080" />
+    <title>Karo Desk — film</title>
+    <script src="https://cdn.jsdelivr.net/npm/gsap@3.15.0/dist/gsap.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js"></script>
+    <script src="assets/js/kit.js"></script>
+    <script src="assets/js/desk.js"></script>
+    <style>
+      /* The sites' own faces (Windows system fonts, copied locally; not committed). */
+
+      :root {
+        --paper: #f7f8fc;
+        --rule: #dfe4f3;
+        --margin: #d9534f;
+        --ink: #1d2550;
+        --ink-soft: #4a5280;
+        --blue: #2b3a8f;
+        --red: #d9534f;
+        --gold: #f2a93b;
+        --green: #145c37;
+        --red-ink: #9b2420;
+        --maroon: #6b1f3a;
+        --maroon-gold: #e7c873;
+        --tausi-paper: #faf7f2;
+        --serif: "EB Garamond", serif;
+        --sans: "Nunito", sans-serif;
+        --mono: "JetBrains Mono", monospace;
+      }
+      * { margin: 0; padding: 0; box-sizing: border-box; }
+      html, body { width: 1920px; height: 1080px; overflow: hidden; background: var(--paper); }
+
+      /* The exercise book: ruled every 44 px, red margin 160 px in, a little fibre. */
+      .kd-paper {
+        position: absolute; inset: 0; background-color: var(--paper);
+        background-image:
+          radial-gradient(ellipse 80% 70% at 50% 45%, rgba(255, 255, 255, 0.7), rgba(255, 255, 255, 0) 70%),
+          linear-gradient(90deg, transparent 159px, var(--margin) 159px, var(--margin) 161px, transparent 161px),
+          repeating-linear-gradient(180deg, transparent 0 43px, var(--rule) 43px 44px);
+      }
+      .kd-paper::after {
+        content: ""; position: absolute; inset: 0;
+        background: radial-gradient(ellipse 120% 100% at 50% 50%, rgba(29, 37, 80, 0) 60%, rgba(29, 37, 80, 0.07) 100%);
+      }
+      /* The school's own stationery: cream, gold rules, a maroon margin. */
+      .kd-paper.tausi {
+        background-color: var(--tausi-paper);
+        background-image:
+          radial-gradient(ellipse 80% 70% at 50% 45%, rgba(255, 255, 255, 0.6), rgba(255, 255, 255, 0) 70%),
+          linear-gradient(90deg, transparent 158px, var(--maroon) 158px, var(--maroon) 162px, transparent 162px),
+          repeating-linear-gradient(180deg, transparent 0 43px, rgba(231, 200, 115, 0.45) 43px 44px);
+      }
+
+      /* The camera: everything that must track the UI lives inside it. */
+      .kd-cam { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; }
+      .kd-window {
+        position: absolute; left: 160px; top: 67px; width: 1600px; height: 946px;
+        border-radius: 14px; overflow: hidden; background: #ffffff;
+        box-shadow: 0 24px 60px rgba(29, 37, 80, 0.22), 0 0 0 1px rgba(29, 37, 80, 0.06);
+      }
+      .kd-bar {
+        position: absolute; left: 0; top: 0; right: 0; height: 46px; background: #eceef7;
+        border-bottom: 1px solid #dfe2ef; display: flex; align-items: center; padding: 0 18px; gap: 9px;
+      }
+      .kd-bar i { width: 12px; height: 12px; border-radius: 50%; background: #d5d9ea; display: block; }
+      .kd-url {
+        position: absolute; left: 50%; top: 8px; height: 30px; width: 560px; margin-left: -280px;
+        border-radius: 15px; background: #ffffff; border: 1px solid #dfe2ef;
+        font: 400 18px/28px var(--mono); color: #3a4270; text-align: center;
+      }
+      .kd-screen { position: absolute; left: 0; top: 46px; width: 1600px; height: 900px; overflow: hidden; background: var(--paper); }
+      .kd-screen video, .kd-screen img.still { position: absolute; left: 0; top: 0; width: 1600px; height: 900px; object-fit: cover; }
+      /* Page space: marks are placed in the recorded page's own CSS pixels. */
+      .kd-page { position: absolute; left: 0; top: 0; transform-origin: 0 0; transform: scale(var(--k, 1.25)); }
+
+      /* Red-pen marks drawn on the real UI. */
+      .kd-mark { position: absolute; opacity: 0; }
+      .kd-mark svg { position: absolute; overflow: visible; }
+      .kd-mark path { fill: none; stroke: var(--red); stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 1; stroke-dashoffset: 1; }
+      .kd-mark.gold path { stroke: var(--gold); }
+      .kd-note { position: absolute; left: 0; bottom: 100%; white-space: nowrap; font-family: var(--sans); font-weight: 700; color: var(--red); line-height: 1.1; }
+
+      /* Rubber stamps. */
+      .kd-stamp {
+        position: absolute; padding: 14px 30px 12px; border: 7px solid currentColor; border-radius: 12px;
+        font: 700 54px/1 var(--sans); letter-spacing: 0.06em; text-transform: uppercase; white-space: nowrap;
+        opacity: 0; mix-blend-mode: multiply;
+      }
+      .kd-stamp.red { color: #c63c37; }
+      .kd-stamp.green { color: var(--green); }
+
+      /* Type on the paper. */
+      .kd-title { position: absolute; font: 700 112px/1.02 var(--serif); color: var(--ink); letter-spacing: -0.01em; white-space: nowrap; }
+      .kd-title .w, .kd-line .w { display: inline-block; }
+      .kd-line { position: absolute; font: 600 40px/1.25 var(--sans); color: var(--ink); white-space: nowrap; }
+      .kd-card {
+        position: absolute; padding: 22px 34px; border-radius: 14px; background: #ffffff;
+        box-shadow: 0 18px 44px rgba(29, 37, 80, 0.2); border-left: 8px solid var(--red);
+        font: 700 52px/1.15 var(--serif); color: var(--ink); white-space: nowrap;
+      }
+    </style>
+  </head>
+  <body>
+    <div
+      id="root"
+      data-composition-id="main"
+      data-start="0"
+      data-duration="103.5"
+      data-width="1920"
+      data-height="1080"
+      data-motion-blur="on"
+    >
+      <div id="letter" class="clip" data-composition-id="letter" data-composition-src="compositions/letter.html" data-start="0" data-duration="17" data-track-index="1" data-track-kind="graphics" data-width="1920" data-height="1080" style="z-index: 1"></div>
+      <div id="title" class="clip" data-composition-id="title" data-composition-src="compositions/title.html" data-start="16.7" data-duration="3.2" data-track-index="2" data-track-kind="graphics" data-width="1920" data-height="1080" style="z-index: 2"></div>
+      <div id="check" class="clip" data-composition-id="check" data-composition-src="compositions/check.html" data-start="19.45" data-duration="20.35" data-track-index="1" data-track-kind="graphics" data-width="1920" data-height="1080" style="z-index: 3"></div>
+      <div id="school" class="clip" data-composition-id="school" data-composition-src="compositions/school.html" data-start="39.8" data-duration="10.3" data-track-index="2" data-track-kind="graphics" data-width="1920" data-height="1080" style="z-index: 4"></div>
+      <div id="consent" class="clip" data-composition-id="consent" data-composition-src="compositions/consent.html" data-start="50.1" data-duration="6.6" data-track-index="1" data-track-kind="graphics" data-width="1920" data-height="1080" style="z-index: 5"></div>
+      <div id="envelope" class="clip" data-composition-id="envelope" data-composition-src="compositions/envelope.html" data-start="56.6" data-duration="6.1" data-track-index="2" data-track-kind="graphics" data-width="1920" data-height="1080" style="z-index: 6"></div>
+      <div id="answer" class="clip" data-composition-id="answer" data-composition-src="compositions/answer.html" data-start="62.6" data-duration="3.8" data-track-index="1" data-track-kind="graphics" data-width="1920" data-height="1080" style="z-index: 7"></div>
+      <div id="budget" class="clip" data-composition-id="budget" data-composition-src="compositions/budget.html" data-start="66.3" data-duration="13.6" data-track-index="2" data-track-kind="graphics" data-width="1920" data-height="1080" style="z-index: 8"></div>
+      <div id="final" class="clip" data-composition-id="final" data-composition-src="compositions/final.html" data-start="79.9" data-duration="8.9" data-track-index="1" data-track-kind="graphics" data-width="1920" data-height="1080" style="z-index: 9"></div>
+      <div id="ledger" class="clip" data-composition-id="ledger" data-composition-src="compositions/ledger.html" data-start="88.8" data-duration="8.8" data-track-index="2" data-track-kind="graphics" data-width="1920" data-height="1080" style="z-index: 10"></div>
+      <div id="endcard" class="clip" data-composition-id="endcard" data-composition-src="compositions/endcard.html" data-start="97.5" data-duration="6" data-track-index="1" data-track-kind="graphics" data-width="1920" data-height="1080" style="z-index: 11"></div>
+      <div id="captions" class="clip" data-composition-id="captions" data-composition-src="compositions/captions.html" data-start="0" data-duration="103.5" data-track-index="5" data-track-kind="captions" data-width="1920" data-height="1080" style="z-index: 50"></div>
+
+      <!-- Narration: the local Kokoro voice af_heart, the published script, unchanged. -->
+      <audio id="vo-s1" class="clip" src="assets/audio/vo-s1.wav" data-start="4" data-duration="15.53" data-track-index="10" data-volume="1"></audio>
+      <audio id="vo-s2" class="clip" src="assets/audio/vo-s2.wav" data-start="20" data-duration="19.776" data-track-index="10" data-volume="1"></audio>
+      <audio id="vo-s3" class="clip" src="assets/audio/vo-s3.wav" data-start="40.2" data-duration="9.856" data-track-index="10" data-volume="1"></audio>
+      <audio id="vo-s4" class="clip" src="assets/audio/vo-s4.wav" data-start="50.5" data-duration="15.765" data-track-index="10" data-volume="1"></audio>
+      <audio id="vo-s5" class="clip" src="assets/audio/vo-s5.wav" data-start="66.7" data-duration="12.928" data-track-index="10" data-volume="1"></audio>
+      <audio id="vo-s6" class="clip" src="assets/audio/vo-s6.wav" data-start="80.1" data-duration="8.469" data-track-index="10" data-volume="1"></audio>
+      <audio id="vo-s7" class="clip" src="assets/audio/vo-s7.wav" data-start="89" data-duration="10.88" data-track-index="10" data-volume="1"></audio>
+      <!-- SFX:BEGIN (generated by tools/place_sfx.py from sfx-cues.json; edit the cues, not this block) -->
+      <audio id="sfx-01" class="clip" src="assets/sfx/pen-scratch-1.wav" data-start="0.6" data-duration="0.731" data-track-index="11" data-volume="0.5"></audio><!-- letter: strike line 7 -->
+      <audio id="sfx-02" class="clip" src="assets/sfx/pen-scratch-2.wav" data-start="1.05" data-duration="0.685" data-track-index="12" data-volume="0.5"></audio><!-- letter: strike line 8 -->
+      <audio id="sfx-03" class="clip" src="assets/sfx/pen-scratch-3.wav" data-start="1.5" data-duration="0.766" data-track-index="11" data-volume="0.5"></audio><!-- letter: strike line 9 -->
+      <audio id="sfx-04" class="clip" src="assets/sfx/pen-scratch-1.wav" data-start="1.95" data-duration="0.731" data-track-index="12" data-volume="0.5"></audio><!-- letter: strike line 10 -->
+      <audio id="sfx-05" class="clip" src="assets/sfx/pen-long.wav" data-start="2.45" data-duration="1.436" data-track-index="11" data-volume="0.5"></audio><!-- letter: writes -11,700 -->
+      <audio id="sfx-06" class="clip" src="assets/sfx/highlighter.wav" data-start="13.6" data-duration="0.852" data-track-index="11" data-volume="0.55"></audio><!-- letter: gold highlight on the account line -->
+      <audio id="sfx-07" class="clip" src="assets/sfx/whoosh-2.wav" data-start="15.1" data-duration="0.767" data-track-index="11" data-volume="0.3"></audio><!-- letter: camera rises top-down -->
+      <audio id="sfx-08" class="clip" src="assets/sfx/pen-scratch-2.wav" data-start="16.82" data-duration="0.685" data-track-index="11" data-volume="0.45"></audio><!-- title: Karo -->
+      <audio id="sfx-09" class="clip" src="assets/sfx/pen-scratch-3.wav" data-start="17.16" data-duration="0.766" data-track-index="12" data-volume="0.45"></audio><!-- title: Desk -->
+      <audio id="sfx-10" class="clip" src="assets/sfx/paper-slide-2.wav" data-start="19.4" data-duration="0.987" data-track-index="11" data-volume="0.45"></audio><!-- title paper slides away -->
+      <audio id="sfx-11" class="clip" src="assets/sfx/pen-scratch-1.wav" data-start="29.65" data-duration="0.731" data-track-index="11" data-volume="0.5"></audio><!-- check: ring, every line against its rule -->
+      <audio id="sfx-12" class="clip" src="assets/sfx/whoosh-1.wav" data-start="32.8" data-duration="0.847" data-track-index="11" data-volume="0.3"></audio><!-- check: dive onto the verdict -->
+      <audio id="sfx-13" class="clip" src="assets/sfx/pen-scratch-2.wav" data-start="33.55" data-duration="0.685" data-track-index="12" data-volume="0.5"></audio><!-- check: underline 11,700 -->
+      <audio id="sfx-14" class="clip" src="assets/sfx/pen-scratch-3.wav" data-start="36.75" data-duration="0.766" data-track-index="11" data-volume="0.5"></audio><!-- check: ring tuition -->
+      <audio id="sfx-15" class="clip" src="assets/sfx/pen-scratch-1.wav" data-start="37.65" data-duration="0.731" data-track-index="11" data-volume="0.5"></audio><!-- check: ring the levies -->
+      <audio id="sfx-16" class="clip" src="assets/sfx/paper-slide-1.wav" data-start="39.8" data-duration="1.027" data-track-index="11" data-volume="0.45"></audio><!-- school: the school's sheet slides up -->
+      <audio id="sfx-17" class="clip" src="assets/sfx/pen-scratch-2.wav" data-start="43.15" data-duration="0.685" data-track-index="11" data-volume="0.5"></audio><!-- school: fictional demo school -->
+      <audio id="sfx-18" class="clip" src="assets/sfx/pen-scratch-3.wav" data-start="44.25" data-duration="0.766" data-track-index="11" data-volume="0.5"></audio><!-- school: ring the codes -->
+      <audio id="sfx-19" class="clip" src="assets/sfx/pop.wav" data-start="44.8" data-duration="0.464" data-track-index="12" data-volume="0.45"></audio><!-- school: codes lift -->
+      <audio id="sfx-20" class="clip" src="assets/sfx/paper-slide-2.wav" data-start="45.05" data-duration="0.987" data-track-index="11" data-volume="0.4"></audio><!-- school: Karo's page slides in -->
+      <audio id="sfx-21" class="clip" src="assets/sfx/pen-scratch-1.wav" data-start="47.2" data-duration="0.731" data-track-index="11" data-volume="0.5"></audio><!-- school: never in the chat -->
+      <audio id="sfx-22" class="clip" src="assets/sfx/pen-scratch-2.wav" data-start="53.85" data-duration="0.685" data-track-index="11" data-volume="0.5"></audio><!-- consent: ring the card -->
+      <audio id="sfx-23" class="clip" src="assets/sfx/pen-scratch-3.wav" data-start="54.6" data-duration="0.766" data-track-index="11" data-volume="0.5"></audio><!-- consent: underline the token limit -->
+      <audio id="sfx-24" class="clip" src="assets/sfx/whoosh-2.wav" data-start="56.15" data-duration="0.767" data-track-index="11" data-volume="0.35"></audio><!-- consent: push into Allow -->
+      <audio id="sfx-25" class="clip" src="assets/sfx/click.wav" data-start="56.5" data-duration="0.388" data-track-index="12" data-volume="0.6"></audio><!-- consent: Allow -->
+      <audio id="sfx-26" class="clip" src="assets/sfx/pen-scratch-1.wav" data-start="57.1" data-duration="0.731" data-track-index="11" data-volume="0.4"></audio><!-- envelope: AI model bubble drawn -->
+      <audio id="sfx-27" class="clip" src="assets/sfx/paper-slide-1.wav" data-start="57.85" data-duration="1.027" data-track-index="11" data-volume="0.45"></audio><!-- envelope: travels to the school -->
+      <audio id="sfx-28" class="clip" src="assets/sfx/paper-slide-2.wav" data-start="59.85" data-duration="0.987" data-track-index="11" data-volume="0.45"></audio><!-- envelope: travels back -->
+      <audio id="sfx-29" class="clip" src="assets/sfx/riser.wav" data-start="61" data-duration="1.974" data-track-index="11" data-volume="0.35"></audio><!-- riser into the school's answer -->
+      <audio id="sfx-30" class="clip" src="assets/sfx/whoosh-1.wav" data-start="61.95" data-duration="0.847" data-track-index="12" data-volume="0.3"></audio><!-- envelope: push into Karo's page -->
+      <audio id="sfx-31" class="clip" src="assets/sfx/pen-scratch-2.wav" data-start="62.95" data-duration="0.685" data-track-index="12" data-volume="0.5"></audio><!-- answer: underline genuine -->
+      <audio id="sfx-32" class="clip" src="assets/sfx/stamp-1.wav" data-start="63.15" data-duration="0.73" data-track-index="11" data-volume="0.75"></audio><!-- answer: GENUINE LETTER -->
+      <audio id="sfx-33" class="clip" src="assets/sfx/pen-scratch-3.wav" data-start="64.35" data-duration="0.766" data-track-index="11" data-volume="0.5"></audio><!-- answer: ring the account line -->
+      <audio id="sfx-34" class="clip" src="assets/sfx/stamp-2.wav" data-start="64.8" data-duration="1" data-track-index="12" data-volume="0.75"></audio><!-- answer: NOT THE SCHOOL'S ACCOUNT -->
+      <audio id="sfx-35" class="clip" src="assets/sfx/pen-scratch-1.wav" data-start="69.25" data-duration="0.731" data-track-index="11" data-volume="0.5"></audio><!-- budget: ring cash needed -->
+      <audio id="sfx-36" class="clip" src="assets/sfx/pen-scratch-2.wav" data-start="70.45" data-duration="0.685" data-track-index="11" data-volume="0.5"></audio><!-- budget: already have it (1) -->
+      <audio id="sfx-37" class="clip" src="assets/sfx/pen-scratch-3.wav" data-start="70.85" data-duration="0.766" data-track-index="12" data-volume="0.5"></audio><!-- budget: already have it (2) -->
+      <audio id="sfx-38" class="clip" src="assets/sfx/pen-scratch-1.wav" data-start="72.4" data-duration="0.731" data-track-index="11" data-volume="0.5"></audio><!-- budget: the learner is an orphan -->
+      <audio id="sfx-39" class="clip" src="assets/sfx/pen-scratch-2.wav" data-start="74.8" data-duration="0.685" data-track-index="11" data-volume="0.5"></audio><!-- budget: the bursary that fits -->
+      <audio id="sfx-40" class="clip" src="assets/sfx/pop.wav" data-start="77.5" data-duration="0.464" data-track-index="11" data-volume="0.5"></audio><!-- budget: Never applies. Never pays. -->
+      <audio id="sfx-41" class="clip" src="assets/sfx/pen-scratch-3.wav" data-start="82.85" data-duration="0.766" data-track-index="11" data-volume="0.5"></audio><!-- final: underline the total check -->
+      <audio id="sfx-42" class="clip" src="assets/sfx/pen-scratch-1.wav" data-start="83.4" data-duration="0.731" data-track-index="12" data-volume="0.5"></audio><!-- final: ring Make it final -->
+      <audio id="sfx-43" class="clip" src="assets/sfx/pop.wav" data-start="85.5" data-duration="0.464" data-track-index="11" data-volume="0.5"></audio><!-- final: No money. No PINs. No passwords. -->
+      <audio id="sfx-44" class="clip" src="assets/sfx/pen-scratch-2.wav" data-start="86.6" data-duration="0.685" data-track-index="11" data-volume="0.5"></audio><!-- final: ring the report number -->
+      <audio id="sfx-45" class="clip" src="assets/sfx/whoosh-2.wav" data-start="88.25" data-duration="0.767" data-track-index="11" data-volume="0.3"></audio><!-- final: pull back to the paper -->
+      <audio id="sfx-46" class="clip" src="assets/sfx/pen-scratch-3.wav" data-start="89" data-duration="0.766" data-track-index="12" data-volume="0.45"></audio><!-- ledger: ke_school_fees written -->
+      <audio id="sfx-47" class="clip" src="assets/sfx/pen-scratch-1.wav" data-start="89.52" data-duration="0.731" data-track-index="11" data-volume="0.45"></audio><!-- ledger: underline -->
+      <audio id="sfx-48" class="clip" src="assets/sfx/pen-scratch-2.wav" data-start="90.3" data-duration="0.685" data-track-index="11" data-volume="0.4"></audio><!-- ledger: row 1 -->
+      <audio id="sfx-49" class="clip" src="assets/sfx/pen-scratch-3.wav" data-start="90.72" data-duration="0.766" data-track-index="12" data-volume="0.4"></audio><!-- ledger: row 2 -->
+      <audio id="sfx-50" class="clip" src="assets/sfx/paper-slide-1.wav" data-start="91.1" data-duration="1.027" data-track-index="11" data-volume="0.4"></audio><!-- ledger: the caller's file slides in -->
+      <audio id="sfx-51" class="clip" src="assets/sfx/pen-scratch-1.wav" data-start="91.14" data-duration="0.731" data-track-index="13" data-volume="0.4"></audio><!-- ledger: row 3 -->
+      <audio id="sfx-52" class="clip" src="assets/sfx/pen-scratch-2.wav" data-start="91.56" data-duration="0.685" data-track-index="12" data-volume="0.4"></audio><!-- ledger: row 4 -->
+      <audio id="sfx-53" class="clip" src="assets/sfx/paper-slide-2.wav" data-start="93.25" data-duration="0.987" data-track-index="11" data-volume="0.4"></audio><!-- ledger: the file slides out -->
+      <audio id="sfx-54" class="clip" src="assets/sfx/paper-slide-1.wav" data-start="93.5" data-duration="1.027" data-track-index="12" data-volume="0.4"></audio><!-- ledger: the printout feeds in -->
+      <audio id="sfx-55" class="clip" src="assets/sfx/tick-run-52.wav" data-start="94.2" data-duration="1.956" data-track-index="13" data-volume="0.45"></audio><!-- ledger: the checker prints 28 lines -->
+      <audio id="sfx-56" class="clip" src="assets/sfx/stamp-1.wav" data-start="95.66" data-duration="0.73" data-track-index="11" data-volume="0.7"></audio><!-- ledger: PASS, karo-desk -->
+      <audio id="sfx-57" class="clip" src="assets/sfx/stamp-2.wav" data-start="96.28" data-duration="1" data-track-index="12" data-volume="0.7"></audio><!-- ledger: PASS, tausi-ridge -->
+      <audio id="sfx-58" class="clip" src="assets/sfx/stamp-1.wav" data-start="97.62" data-duration="0.73" data-track-index="11" data-volume="0.8"></audio><!-- endcard: the mark stamps in -->
+      <audio id="sfx-59" class="clip" src="assets/sfx/pen-scratch-3.wav" data-start="97.74" data-duration="0.766" data-track-index="12" data-volume="0.45"></audio><!-- endcard: Karo -->
+      <audio id="sfx-60" class="clip" src="assets/sfx/pen-scratch-1.wav" data-start="98.1" data-duration="0.731" data-track-index="13" data-volume="0.45"></audio><!-- endcard: Desk -->
+      <audio id="sfx-61" class="clip" src="assets/sfx/pen-scratch-2.wav" data-start="98.7" data-duration="0.685" data-track-index="11" data-volume="0.45"></audio><!-- endcard: underline the URL -->
+      <!-- SFX:END -->
+    </div>
+    <script>
+      window.__timelines = window.__timelines || {};
+      window.__timelines["main"] = gsap.timeline({ paused: true });
+    </script>
+  </body>
+</html>

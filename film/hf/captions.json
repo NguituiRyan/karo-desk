@@ -1,0 +1,17 @@
+{
+  "narration_dir": "assets/audio",
+  "duration": 103.5,
+  "lines": [
+    {"file": "vo-s1", "start": 4.0},
+    {"file": "vo-s2", "start": 20.0},
+    {"file": "vo-s3", "start": 40.2},
+    {"file": "vo-s4", "start": 50.5},
+    {"file": "vo-s5", "start": 66.7},
+    {"file": "vo-s6", "start": 80.1},
+    {"file": "vo-s7", "start": 89.0}
+  ],
+  "drops": [[16.6, 19.6], [77.4, 79.7], [85.4, 88.6], [97.6, 200]],
+  "out_html": "compositions/captions.html",
+  "out_srt": "out/karo-desk-film.srt",
+  "style": {"bottom": 80, "band": "rgba(255, 255, 255, 0.94)", "ink": "#1d2550", "size": 40, "font": "\"Nunito\", sans-serif", "extra": "border-left: 6px solid #d9534f; box-shadow: 0 10px 28px rgba(29, 37, 80, 0.18);"}
+}

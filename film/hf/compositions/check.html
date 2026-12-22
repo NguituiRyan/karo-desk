@@ -1,0 +1,51 @@
+<template>
+  <style>
+    #root { position: absolute; inset: 0; overflow: hidden; --k: 1.25; }
+  </style>
+  <div id="root" data-composition-id="check" data-start="0" data-duration="20.35" data-width="1920" data-height="1080">
+    <div class="kd-cam" id="check-slide">
+      <div class="kd-paper"></div>
+      <div class="kd-cam" id="check-cam">
+        <div class="kd-window">
+          <div class="kd-bar"><i></i><i></i><i></i><span class="kd-url">karo-desk.vercel.app</span></div>
+          <div class="kd-screen">
+            <!-- PLACEHOLDER take (old 1280x720 recording); re-recorded Wed and re-timed to the voice. -->
+            <video id="check-video" class="clip" data-hf-media-start-basis="local" src="assets/footage/s2.mp4" data-start="0.3" data-duration="19.85" data-media-start="0" data-track-index="1" muted playsinline></video>
+            <div class="kd-page">
+              <div class="kd-mark" id="check-m1" style="left: 300px; top: 190px; width: 470px; height: 330px"><svg><path /></svg><span class="kd-note">Every line against its rule</span></div>
+              <div class="kd-mark" id="check-m2" style="left: 62px; top: 160px; width: 712px; height: 50px"><svg><path /></svg><span class="kd-note">KES 11,700 above the maximum</span></div>
+              <div class="kd-mark" id="check-m3" style="left: 62px; top: 236px; width: 712px; height: 76px"><svg><path /></svg><span class="kd-note">Parents pay no tuition</span></div>
+              <div class="kd-mark" id="check-m4" style="left: 62px; top: 336px; width: 712px; height: 100px"><svg><path /></svg><span class="kd-note">3 levies: KES 10,200</span></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <script>
+    (function () {
+      const K = 1.25;
+      const tl = gsap.timeline({ paused: true });
+      const cam = document.getElementById("check-cam");
+      // Push transition: this page arrives as the title paper leaves (title.html, same 0.45 s).
+      tl.fromTo("#check-slide", { x: 1920 }, { x: 0, duration: 0.45, ease: "power3.inOut" }, 0);
+
+      KD.camMoves(tl, cam, K, [
+        { s: 1.0 },
+        { t: 0.9, rect: [830, 400, 420, 330], s: 1.6, dur: 0.7 }, // "Ask the desk to load Achieng's letter"
+        { t: 5.6, rect: [40, 470, 760, 260], s: 1.45, dur: 0.7 }, // the page's own site actions fill the lines
+        { t: 8.4, s: 1.0, dur: 0.6 },
+        { t: 9.4, rect: [40, 70, 760, 460], s: 1.25, dur: 0.6 }, // the check, line by line
+        { t: 12.7, rect: [50, 150, 730, 300], s: 1.55, dur: 0.6 }, // the findings
+        { t: 13.35, rect: [62, 160, 712, 50], s: 2.2, dur: 0.75, ease: "power3.inOut" }, // dive: the verdict
+        { t: 16.7, rect: [50, 160, 730, 290], s: 1.55, dur: 0.55 },
+      ]);
+      KD.mark(tl, document.getElementById("check-m1"), { t: 10.2, out: 12.6, k: K, s: 1.25, kind: "ring", seed: 5 });
+      KD.mark(tl, document.getElementById("check-m2"), { t: 14.1, out: 16.6, k: K, s: 2.2, kind: "under", seed: 6, below: true });
+      KD.mark(tl, document.getElementById("check-m3"), { t: 17.3, k: K, s: 1.55, kind: "ring", seed: 8 });
+      KD.mark(tl, document.getElementById("check-m4"), { t: 18.2, k: K, s: 1.55, kind: "ring", seed: 9, below: true });
+
+      window.__timelines["check"] = tl;
+    })();
+  </script>
+</template>
