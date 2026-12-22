@@ -35,6 +35,11 @@ export class Bursaries {
       linkLabel: "Apply at scholarship.jkf.co.ke",
       source: ELIMU_ADVERT,
       closes: ELIMU_CLOSES,
+      // What the site says once the call has closed: never "apply", and the next step.
+      closed: {
+        how: "It pays school fees, transport, a school kit and pocket money for three years. Applications for the 2027 intake closed at 5.00 pm on 24 Dec 2026. Next step: if you applied, follow up at your Sub-County Education Office; if not, ask about the NG-CDF and county bursaries now, and watch for the next Elimu call.",
+        linkLabel: "Watch for the next call at scholarship.jkf.co.ke",
+      },
       letter: false,
     },
     {
@@ -89,8 +94,10 @@ export class Bursaries {
         fits = need;
       }
       const open = option.closes ? now < new Date(option.closes) : true;
-      const how = open || !option.closes ? option.how : `${option.how} Applications for this intake have closed; watch for the next call.`;
-      return { id: option.id, name: option.name, runBy: option.runBy, forWhom: option.forWhom, how, link: option.link, linkLabel: option.linkLabel, letter: option.letter, fits, open };
+      const shut = open ? null : option.closed || { how: `${option.how} Applications for this intake have closed; watch for the next call.`, linkLabel: option.linkLabel };
+      const how = shut ? shut.how : option.how;
+      const linkLabel = shut ? shut.linkLabel : option.linkLabel;
+      return { id: option.id, name: option.name, runBy: option.runBy, forWhom: option.forWhom, how, link: option.link, linkLabel, letter: option.letter, fits, open };
     });
   }
 

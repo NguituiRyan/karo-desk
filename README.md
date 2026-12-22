@@ -75,6 +75,12 @@ Parent's browser
 | Karo Desk | `ke_school_fees` | `fee_cap_checker` (front), `fee_rules_guide` | **A community tool:** any site can call `https://karo-desk.vercel.app/ke_school_fees` to check a public senior school's fee lines against the Ministry's 2027 caps, and to quote a fee rule with its source |
 | Tausi Ridge (fictional school) | `tausi_ridge` | `school_office` (front), `admissions_clerk`, and the partner `ke_school_fees` | A school's admissions site: reporting, fees, the official account, and verifying a letter for a parent's fee checker |
 
+**The community tool, `ke_school_fees`.** Any open agentic website can call it:
+
+- **For people:** https://karo-desk.vercel.app/ke_school_fees says what it does, what to send (a category id and each fee line's wording with its yearly amount) and what comes back (verdict, per-line status and rule, cap, totals, Term 1), with privacy, sources, limits and the three lines to copy.
+- **A complete example caller:** https://tausi-ridge.vercel.app/examples/fees-caller/ ([sites/tausi-ridge/examples/fees-caller/](sites/tausi-ridge/examples/fees-caller/)): one page action that reads a fee letter, the three copied lines and the reference runtime. It is served from Tausi Ridge's host on purpose, another origin than Karo Desk, so the consent card shows as it would on any caller's site. The official Stage 1 checker passes it with `--local-site`, P5 (consent before the partner call) included.
+- **Check your own caller:** `node agentic-web/skills/agentify-website/scripts/check_partner.mjs https://karo-desk.vercel.app/ke_school_fees --origin https://your-site.example`.
+
 **Site actions** (all fee sums are done by the page's code, never by the model):
 
 | Action | Effect | What it does |
@@ -110,7 +116,8 @@ Parent's browser
 
 ```
 sites/karo/          Karo Desk: index.html, js/ (fee rules, fee check, desk state, bursaries), site-actions.js,
-                     karo_desk.hocon, ke_school_fees.hocon, api/demo (scripted model), runtime/ (reference, unedited)
+                     karo_desk.hocon, ke_school_fees.hocon, api/demo (scripted model), runtime/ (reference, edits listed in its README)
+sites/tausi-ridge/examples/fees-caller/  An example site that calls ke_school_fees, on Tausi Ridge's host
 sites/tausi-ridge/   Tausi Ridge Senior School (fictional): school data, bridge/bridge-actions.js
 scripts/build.mjs    Builds and checks every network
 scripts/dev.mjs      Serves both sites locally (8092, 8093) with the production headers

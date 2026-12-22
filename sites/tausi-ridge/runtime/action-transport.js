@@ -104,7 +104,7 @@ export class ActionBridgeClient {
         peer.postMessage({ protocol, type: "connect" }, origin, [channel.port2]);
         this.handshakeCleanup(); this.rejectHandshake = null; resolve();
       };
-      const timer = setTimeout(() => { this.handshakeCleanup(); reject(new Error("Action bridge unavailable. Check framing policy, callerOrigins and login; no action was sent.")); }, popup ? 120000 : 10000);
+      const timer = setTimeout(() => { this.handshakeCleanup(); reject(new Error("Action bridge unavailable. Check framing policy, callerOrigins and login; no action was sent.")); }, popup ? 120000 : 25000);
       window.addEventListener("message", receive);
     });
     // Attach rejection immediately even while waiting for the user's click.

@@ -36,9 +36,17 @@ export class DeskView {
 
     // Page controls.
     this.doc.querySelectorAll("[data-sample]").forEach((button) => {
-      button.addEventListener("click", () => this.state.loadSample(button.dataset.sample));
+      button.addEventListener("click", () => {
+        if (!this.confirmDropReport()) return;
+        if (this.state.report) {
+          this.state.reset();
+          this.clearCodes();
+        }
+        this.state.loadSample(button.dataset.sample);
+      });
     });
     $("#new-check").addEventListener("click", () => {
+      if (!this.confirmDropReport()) return;
       this.state.reset();
       this.clearCodes();
       this.state.changed();
@@ -382,7 +390,7 @@ export class DeskView {
       const item = this.doc.createElement("li");
       item.className = option.fits ? "match" : "";
       const title = this.doc.createElement("h3");
-      title.textContent = `${option.name}${option.fits ? " · fits your situation" : ""}`;
+      title.textContent = `${option.name}${option.fits ? " · fits your situation" : ""}${option.open === false ? " · closed" : ""}`;
       const who = this.doc.createElement("p");
       who.className = "small";
       who.textContent = `${option.runBy}. ${option.forWhom} ${option.how}`;
@@ -447,10 +455,36 @@ export class DeskView {
     }
   }
 
+  /**
+   * Ask before a final report is dropped: its figures were promised locked.
+   *
+   * :return: True to go on; true at once when there is no final report.
+   */
+  confirmDropReport() {
+    const report = this.state.report;
+    if (!report) return true;
+    const confirm = this.doc.defaultView?.confirm;
+    return typeof confirm === "function"
+      ? confirm.call(this.doc.defaultView, `Your fee report ${report.reference} is final. Start over and clear it?`)
+      : false;
+  }
+
   /** The page's own Make-final button: the same dialog as the assistant's. */
   async confirmFromPage() {
     const result = this.state.result;
     if (!result || !result.ok) return;
+    // One dialog at a time: a double-click must not stack a second one.
+    if (this.finalising || this.doc.querySelector("dialog[open]")) return;
+    this.finalising = true;
+    try {
+      await this.finaliseFromPage(result);
+    } finally {
+      this.finalising = false;
+    }
+  }
+
+  /** Open the Make-final dialog and make the report final if the visitor confirms. */
+  async finaliseFromPage(result) {
     const { AssistantMount } = await import("../site.js");
     const content = AssistantMount.dialogContent({ action: "finalise_report", origin: location.origin, effect: "irreversible", arguments: { expectedTotal: result.letterTotal } });
     if (content.refusal) {

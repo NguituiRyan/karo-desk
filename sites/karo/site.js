@@ -6,6 +6,7 @@
 import { App } from "./js/app.js";
 import { ChatFollow } from "./chat-follow.js";
 import { DeskView } from "./js/desk-view.js";
+import { PrivateCodes } from "./js/private-codes.js";
 
 /**
  * Boots the browser runtime in the page's assistant section.
@@ -19,6 +20,12 @@ export class AssistantMount {
    * The first chat message once the visitor has a key: what the assistant can do here.
    */
   static GREETING = "Habari! I check a Grade 10 admission letter against the Ministry of Education's fee rules, flag charges the school may not ask for, check the letter and its payment details with the school's own site (with your OK), plan what you need by reporting day, and find bursaries. Try: Load the Achieng sample.";
+
+  /**
+   * Hosts the chat links to without naming them: this site, the demo school and the
+   * official sources the rules quote. A link anywhere else shows its host after its label.
+   */
+  static LINK_HOSTS = ["karo-desk.vercel.app", "tausi-ridge.vercel.app", "go.ke", "jkf.co.ke", "the-star.co.ke", "kenyalaw.org", "educationnewshub.co.ke", "rytrix.co.ke"];
 
   /**
    * The confirmation dialog's words for each irreversible action. Name each button after
@@ -44,10 +51,14 @@ export class AssistantMount {
     try {
       // Load the runtime here, so a missing or broken runtime is reported too.
       const { boot } = await import("./runtime/index.js");
+      const { setLinkHosts } = await import("./runtime/cruse-render.js");
+      setLinkHosts([new URL(siteBase).hostname, ...AssistantMount.LINK_HOSTS]);
       const booted = await boot("#agent-app", {
         originUrl: siteBase,
         sandboxWorkerUrl: new URL("runtime/sandbox-worker.js", siteBase).href,
       });
+      // An admission number, check code or PIN typed in the chat never reaches a model.
+      PrivateCodes.guard(booted.engine);
       AssistantMount.engine = booted.engine;
       AssistantMount.defaultReview = booted.engine.onActionConfirm;
       booted.engine.onActionConfirm = AssistantMount.review;

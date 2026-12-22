@@ -20,6 +20,10 @@ function concise(value, limit = 120) {
   return text.length > limit ? `${text.slice(0, limit - 1)}…` : text;
 }
 
+// A tool result that says the visitor declined: the runner's cancelled website action,
+// or its sentence for a partner the visitor chose not to contact.
+const DECLINED = /^(?:\{"action":"[^"]*","status":"cancelled"|The user declined to contact )/;
+
 export function statusTextForEvent(event) {
   const agent = humanize(event.source?.agent, "An agent");
   const tool = humanize(event.tool?.name, "A service");
@@ -38,7 +42,11 @@ export function statusTextForEvent(event) {
     }
     case "tool.progress":
       return concise(event.message || event.progress?.message) || `${tool} is still working…`;
-    case "tool.completed": return `${tool} finished; reviewing the result…`;
+    case "tool.completed":
+      // The visitor said no to a website action's dialog or a partner's consent card.
+      // Nothing ran, so the line says that from the moment the dialog closes.
+      if (DECLINED.test(event.resultPreview || "")) return "You declined, so nothing was done. Finishing the reply…";
+      return `${tool} finished; reviewing the result…`;
     case "tool.failed": return `${tool} could not complete; continuing with available results…`;
     default: return "";
   }

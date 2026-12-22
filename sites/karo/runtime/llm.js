@@ -9,6 +9,12 @@ function hostOf(url) {
   try { return new URL(url).host; } catch { return url || "?"; }
 }
 
+// What the visitor reads when a model reply is unusable: nothing readable came back (an
+// empty body, an HTML page, a reply that is not a stream), or the stream stopped before
+// the model said it was done.
+export const NO_ANSWER = "The AI model sent no answer. Try again, or choose another model in AI model settings.";
+export const CUT_OFF = "The answer was cut off. Try again.";
+
 export function isMockResponse(configuredMock, routeKind, model) {
   return !!configuredMock || routeKind === "mock" || /neuro-san-mock/.test(model || "");
 }
@@ -194,6 +200,8 @@ export class LlmClient {
     let finishReason = null;
     let usage = null;
     let model = null;
+    let chunks = 0; // data: lines that parsed as JSON
+    let sawDone = false; // data: [DONE]
 
     const handleChunk = (json) => {
       if (json.model) model = json.model;
@@ -223,6 +231,22 @@ export class LlmClient {
       if (choice.finish_reason) finishReason = choice.finish_reason;
     };
 
+    const handleLine = (raw) => {
+      const line = raw.trim();
+      if (!line || !line.startsWith("data:")) return;
+      const payload = line.slice(5).trim();
+      if (payload === "[DONE]") {
+        sawDone = true;
+        return;
+      }
+      try {
+        handleChunk(JSON.parse(payload));
+        chunks += 1;
+      } catch {
+        /* ignore malformed keep-alive lines */
+      }
+    };
+
     try {
       for (;;) {
         const { value, done } = await reader.read();
@@ -231,21 +255,21 @@ export class LlmClient {
         buf += dec.decode(value, { stream: true });
         let nl;
         while ((nl = buf.indexOf("\n")) >= 0) {
-          const line = buf.slice(0, nl).trim();
+          const line = buf.slice(0, nl);
           buf = buf.slice(nl + 1);
-          if (!line || !line.startsWith("data:")) continue;
-          const payload = line.slice(5).trim();
-          if (payload === "[DONE]") continue;
-          try {
-            handleChunk(JSON.parse(payload));
-          } catch {
-            /* ignore malformed keep-alive lines */
-          }
+          handleLine(line);
         }
       }
+      // The last line may have no newline after it.
+      handleLine(buf + dec.decode());
     } finally {
       signal?.removeEventListener("abort", cancel);
     }
+
+    if (!chunks && !sawDone) throw new Error(NO_ANSWER);
+    // A stream that ends with neither a finish reason nor [DONE] was cut off: its text is
+    // not a whole answer, and a tool call in it may lack some of its arguments.
+    if (finishReason === null && !sawDone && (content || toolCalls.some(Boolean))) throw new Error(CUT_OFF);
 
     // A call with no arguments can arrive as ""; send it back as valid JSON.
     for (const t of toolCalls) if (t && !t.function.arguments.trim()) t.function.arguments = "{}";

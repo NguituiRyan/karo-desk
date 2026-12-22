@@ -31,7 +31,9 @@ const TYPES = {
   ".webp": "image/webp",
 };
 const WORKER_CSP = "default-src 'none'; script-src blob:; connect-src 'none'; worker-src 'none'";
-const PUBLIC = [/^\/agent-manifest\.json$/, /^\/[\w-]+\.network\.json$/, /^\/links\.json$/, /^\/agent-mcp\.json$/, /^\/\.well-known\/[\w.-]+$/];
+const PUBLIC = [/^\/agent-manifest\.json$/, /^\/[\w-]+\.network\.json$/, /^\/links\.json$/, /^\/agent-mcp\.json$/, /^\/\.well-known\/[\w.-]+$/,
+  // The example caller's own files (Tausi Ridge's /examples/fees-caller/).
+  /^\/examples\/[\w-]+\/(?:agent-manifest\.json|[\w-]+\.network\.json|agent-mcp\.json|\.well-known\/[\w.-]+)$/];
 
 class DevServer {
   constructor(site) {
@@ -86,6 +88,12 @@ class DevServer {
     }
     try {
       if ((await stat(file)).isDirectory()) {
+        // A folder's page loads its files by relative paths, so it needs the trailing
+        // slash. The deployed sites redirect the same way (vercel.json "redirects").
+        if (!urlPath.endsWith("/")) {
+          res.writeHead(307, { Location: `${url.pathname}/${url.search}` }).end();
+          return;
+        }
         file = path.join(file, "index.html");
       }
       const body = await readFile(file);

@@ -46,48 +46,122 @@ export class FeeCheck {
   }
 
   /**
-   * Read a pasted fee table. Each line with an amount becomes a fee line. A line with
-   * three amounts is read as terms 1 to 3; with four, as three terms and a total. Lines
-   * that look like totals or balances are skipped.
+   * Read a pasted fee table. Each line with an amount becomes a fee line. The amounts are
+   * the numbers at the end of the line, so a number in the wording ("Grade 10") stays
+   * wording. One amount is the yearly amount; three are terms 1 to 3, added up; four are
+   * three terms and their total. Space thousands ("30 385") are joined, and list numbers
+   * ("1.") and term labels ("Term 1:") are not amounts. Lines that look like totals or
+   * balances, and lines with no amount, are skipped.
+   *
+   * A line the page cannot read for sure is refused, never guessed: a minus sign, dot
+   * thousands ("30.385"), a "k" for thousands, two amounts, only some terms, terms that do
+   * not add up to their total, an amount with no wording, or more than KES 10,000,000.
    *
    * :param text: The pasted text.
-   * :return: {lines: [{head, amount, words}], skipped: [text]}
+   * :return: {lines: [{head, amount, words}], skipped: [text], refused: [{line, reason}]}
    */
   static readText(text) {
     const lines = [];
     const skipped = [];
+    const refused = [];
     for (const raw of String(text || "").split(/\r?\n/).slice(0, 80)) {
       const line = raw.trim();
       if (!line) {
         continue;
       }
-      // A year such as 2027 is not an amount, but "2,000" or a lone "2000" after a vote head is.
-      const found = [...line.matchAll(/(\d{1,3}(?:,\d{3})+|\d+)(?:\.\d{1,2})?/g)]
-        .map((match) => ({ value: Number(match[1].replace(/,/g, "")), index: match.index, year: /^20(2\d|30)$/.test(match[1]) }));
-      const yearLine = /\b(year|intake|class of|fee structure|academic)\b/i.test(line);
-      const amounts = found.filter((amount) => !amount.year || (!yearLine && found.length === 1));
-      if (!amounts.length || /\b(total|balance|grand|sum)\b/i.test(line)) {
+      const read = FeeCheck.readLine(line);
+      if (read.refuse) {
+        refused.push({ line: line.slice(0, 60), reason: read.refuse });
+      } else if (read.skip) {
         skipped.push(line.slice(0, 80));
-        continue;
-      }
-      const words = line.slice(0, amounts[0].index).replace(/\b(kes|ksh|kshs|shs?)\.?\s*$/i, "").replace(/[\s:.\-–=|]+$/, "").trim();
-      let amount = amounts[amounts.length - 1].value;
-      if (amounts.length === 3) {
-        amount = amounts.reduce((sum, entry) => sum + entry.value, 0);
-      } else if (amounts.length === 4) {
-        const terms = amounts[0].value + amounts[1].value + amounts[2].value;
-        amount = Math.abs(terms - amounts[3].value) <= 3 ? amounts[3].value : terms + amounts[3].value;
-      }
-      if (!words || amount > MAX_AMOUNT) {
-        skipped.push(line.slice(0, 80));
-        continue;
-      }
-      lines.push({ head: FeeCheck.headFor(words), amount: Math.round(amount), words: words.slice(0, 60) });
-      if (lines.length >= MAX_LINES) {
-        break;
+      } else if (lines.length < MAX_LINES) {
+        lines.push(read.line);
       }
     }
-    return { lines, skipped };
+    return { lines, skipped, refused };
+  }
+
+  /**
+   * Read one line of a pasted fee table.
+   *
+   * :param line: The trimmed line.
+   * :return: {line: {head, amount, words}}, {skip: true} or {refuse: reason}.
+   */
+  static readLine(line) {
+    if (/\b(total|balance|grand|sum)\b/i.test(line)) {
+      return { skip: true };
+    }
+    // "1. Boarding..." and "(2) Tuition..." are list numbers, not amounts.
+    let rest = line.replace(/^\(?\d{1,2}[.)]\s+/, "");
+    const termWords = /\b(?:term\s*(?:[123]|one|two|three|i{1,3})|t[123]|(?:1st|2nd|3rd|first|second|third)\s+term)\b\s*[:=\-–]?/gi;
+    const terms = termWords.test(rest);
+    rest = rest.replace(termWords, " ");
+    if (/(^|[\s(:=|])[-−–]\d/.test(rest)) {
+      return { refuse: "has a minus sign" };
+    }
+    if (/(?<![\d,.])\d{1,3}(?:\.\d{3})+(?!\d)/.test(rest)) {
+      return { refuse: "uses dots for thousands; write it as 30,385" };
+    }
+    if (/\d\s?k\b/i.test(rest)) {
+      return { refuse: "uses k for thousands; write the amount in full" };
+    }
+    // "30 385" is one amount. "266 266 266" stays three term amounts, since joined it
+    // would be more than any fee; "1 000 000 000" is one amount, too large.
+    let tooLarge = false;
+    rest = rest.replace(/(?<![\d,.])\d{1,3}(?:[ \u00a0\u202f]\d{3})+(?![\d,])/g, (match) => {
+      const joined = match.replace(/[ \u00a0\u202f]/g, "");
+      if (Number(joined) <= MAX_AMOUNT) {
+        return joined;
+      }
+      tooLarge = tooLarge || /^\d{1,2}\D/.test(match);
+      return match;
+    });
+    if (tooLarge) {
+      return { refuse: "is more than KES 10,000,000" };
+    }
+    const found = [...rest.matchAll(/(\d{1,3}(?:,\d{3})+|\d+)(?:\.\d{1,2})?/g)]
+      .map((match) => ({ value: Number(match[1].replace(/,/g, "")), index: match.index, end: match.index + match[0].length, year: /^20(2\d|30)$/.test(match[1]) }));
+    // The amounts are the numbers at the end, with only separators and currency between them.
+    const gap = /^(?:[\s|:;,=/\-–—*•.]|kes|kshs?|shs?)*$/i;
+    let first = found.length;
+    while (first > 0 && gap.test(rest.slice(found[first - 1].end, first === found.length ? rest.length : found[first].index))) {
+      first -= 1;
+    }
+    const tail = found.slice(first);
+    // An amount before the wording, such as "KES 6,000 Development levy", is not guessed.
+    if (found.slice(0, first).some((amount) => !amount.year && (amount.value >= 100 || /,/.test(rest.slice(amount.index, amount.end))))) {
+      return { refuse: "has an amount before the vote head; write the vote head first, then its amount" };
+    }
+    // A year such as 2027 is not an amount, but a lone "2000" after a vote head is.
+    const yearLine = /\b(year|intake|class of|fee structure|academic)\b/i.test(line);
+    const amounts = tail.filter((amount) => !amount.year || (!yearLine && tail.length === 1));
+    if (!amounts.length) {
+      return { skip: true };
+    }
+    const words = rest.slice(0, tail[0].index).replace(/\b(kes|ksh|kshs|shs?)\.?\s*$/i, "").replace(/[\s:.\-–=|/]+$/, "").trim();
+    if (!/[a-z]/i.test(words)) {
+      return { refuse: "has an amount but no vote head; put each vote head and its amount on one line" };
+    }
+    let amount;
+    if (amounts.length === 1 && !terms) {
+      amount = amounts[0].value;
+    } else if (amounts.length === 3) {
+      amount = amounts[0].value + amounts[1].value + amounts[2].value;
+    } else if (amounts.length === 4) {
+      const sum = amounts[0].value + amounts[1].value + amounts[2].value;
+      if (Math.abs(sum - amounts[3].value) > 3) {
+        return { refuse: "has term amounts that do not add up to its total" };
+      }
+      amount = amounts[3].value;
+    } else if (terms) {
+      return { refuse: "gives only some terms; give the yearly amount or all three terms" };
+    } else {
+      return { refuse: `has ${amounts.length} amounts; give one yearly amount, or the three terms` };
+    }
+    if (amount > MAX_AMOUNT) {
+      return { refuse: "is more than KES 10,000,000" };
+    }
+    return { line: { head: FeeCheck.headFor(words), amount: Math.round(amount), words: words.slice(0, 60) } };
   }
 
   /**

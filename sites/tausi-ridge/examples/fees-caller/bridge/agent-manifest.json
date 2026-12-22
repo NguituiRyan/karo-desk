@@ -1,0 +1,10 @@
+{
+  "networks": [
+    {
+      "name": "fees_caller"
+    }
+  ],
+  "actions": {
+    "version": 1
+  }
+}

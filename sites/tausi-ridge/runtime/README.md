@@ -224,6 +224,26 @@ Added files:
   parses with `DOMParser` out of the live page, and loads no script but its own sandbox
   worker.
 
+Edits for Karo Desk and Tausi Ridge (December 2026), after a red-team review:
+
+- `llm.js` refuses a model reply it cannot use. A reply with no readable stream data (an
+  empty body, an HTML page, a reply that is not a stream) fails with "The AI model sent no
+  answer…", and a stream that ends with neither a finish reason nor `[DONE]` fails with
+  "The answer was cut off. Try again.", so a half answer or a half tool call is never used.
+- `ui.js` shows "The AI model sent no answer…" when a turn ends with no text and no
+  widgets, instead of nothing. The consent card ends a request it shortens to 140
+  characters with "…". The chat box has the accessible name "Message the assistant".
+- `cruse-render.js` shows a link's host after its label, as "Pay here (example.com)",
+  when the link leaves the hosts the site set with `setLinkHosts` and the label does not
+  name the host. So a model cannot hide where a link goes behind a label. A site that sets
+  no hosts sees no change.
+- `action-transport.js` waits 25 seconds, not 10, for a partner's hidden bridge frame to
+  answer. A partner site that has just been deployed can take longer than 10 seconds to
+  load it, and the runtime then offered to open the partner's own window instead.
+- `turn-status.js` says "You declined, so nothing was done. Finishing the reply…" once the
+  visitor declines a website action's dialog or a partner's consent card. Before, the chat
+  said the action had "finished" until the model's next reply, which can take seconds.
+
 Protocol name: `nsdeploy`. Use it for `<protocol_name>` in `agent-manifest.json`. It
 names the discovery files, such as `.well-known/nsdeploy.json`, that nsdeploy's tools read.
 

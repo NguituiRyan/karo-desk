@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Fee helper: an example site that calls Karo Desk's ke_school_fees</title>
+  <meta name="description" content="The smallest complete agentic website that calls Karo Desk's public ke_school_fees network: it reads a school's fee letter from its page and asks whether the fees are within the Ministry of Education's 2027 caps. One agent, one page action, one partner, a consent card before any contact.">
+  <!-- The runtime reads this folder's agent-manifest.json, fees_caller.network.json and
+       site-actions.js. Served at /examples/fees-caller/ (with the trailing slash). -->
+  <link rel="agent-manifest" href="./agent-manifest.json">
+  <link rel="stylesheet" href="./example.css">
+  <script type="module" src="./site.js"></script>
+</head>
+<body>
+  <header class="top">
+    <div class="wrap">
+      <p class="tag">Example · calls another site's agents</p>
+      <h1>Fee helper</h1>
+      <p class="lede">A one-page example of an agentic website that calls Karo Desk's public <code>ke_school_fees</code> network. Put a school's fee lines below and ask the assistant: it reads them with one page action, then asks Karo Desk whether they are within the Ministry of Education's 2027 caps, after you agree on a card.</p>
+    </div>
+  </header>
+
+  <main class="wrap layout">
+    <div class="side">
+      <section class="panel" id="letter" aria-labelledby="letter-h">
+        <h2 id="letter-h">The fee letter</h2>
+        <p class="small">Made-up example fees. Change them, then ask the assistant. Type no names, admission numbers or accounts.</p>
+        <label>School category
+          <select id="category">
+            <option value="day">Day school</option>
+            <option value="boarding_a" selected>Boarding, Category A</option>
+            <option value="boarding_b">Boarding, Category B</option>
+            <option value="special_needs_boarding">Special-needs boarding</option>
+          </select>
+        </label>
+        <label>Fee lines: one vote head and its yearly amount in KES per line
+          <textarea id="fee-lines" rows="5" maxlength="2000" spellcheck="false">Boarding equipment and stores 30,385
+Tuition 3,000
+Development levy 6,000</textarea>
+        </label>
+      </section>
+
+      <section class="panel" aria-labelledby="how-h">
+        <h2 id="how-h">How it works</h2>
+        <ol>
+          <li>This page boots the challenge's reference runtime with <a href="./fees_caller.network.json">one agent</a> that lists <code>website_get_fee_letter</code> and <code>https://karo-desk.vercel.app/ke_school_fees</code> in its tools.</li>
+          <li>Ask <em>Check these fees with Karo Desk.</em> The agent reads the letter above with its page action (<a href="./site-actions.js">site-actions.js</a>), writes a short request, and a card asks you before your browser contacts Karo Desk.</li>
+          <li>After Allow, your browser fetches Karo Desk's public files and runs its network here. The caps and totals come from Karo Desk's own tested code, read-only.</li>
+        </ol>
+        <p>This page is served from Tausi Ridge's host on purpose: another origin than Karo Desk, as your site would be, so the consent card shows. With no key, that host's scripted demo model answers; add your own key in AI model settings for a real model.</p>
+        <p class="small"><a href="https://karo-desk.vercel.app/ke_school_fees">The ke_school_fees guide</a> · <a href="https://github.com/NguituiRyan/karo-desk/tree/main/sites/tausi-ridge/examples/fees-caller" target="_blank" rel="noopener">this example's source</a> · <a href="./agent-manifest.json">agent-manifest.json</a></p>
+      </section>
+    </div>
+
+    <section id="assistant" class="panel assistant" aria-labelledby="assistant-heading">
+      <h2 id="assistant-heading">Ask the fee helper</h2>
+      <p id="assistant-status" role="status">Connecting the assistant… If this message stays, the assistant could not load.</p>
+      <div id="agent-app">
+        <div data-ns-slot="header"></div>
+        <div class="assistant-panels">
+          <div data-ns-slot="chat"></div>
+          <div data-ns-slot="agents"></div>
+        </div>
+        <div data-ns-slot="settings"></div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="foot">
+    <div class="wrap foot-row">
+      <p>An example for other sites. The fee check comes from Karo Desk, which is not affiliated with the Ministry of Education. Nothing here takes payments.</p>
+      <p class="credit">Built by <a href="https://rytrix.co.ke" target="_blank" rel="noopener">Rytrix</a></p>
+    </div>
+  </footer>
+</body>
+</html>

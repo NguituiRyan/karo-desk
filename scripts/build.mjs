@@ -79,4 +79,9 @@ if (!CHECK) {
 if (existsSync(path.join(school, "tausi_ridge.hocon"))) {
   build(path.join(school, "tausi_ridge.hocon"), path.join(school, "agent-manifest.json"));
 }
+// A complete example of another site calling ke_school_fees, served from Tausi Ridge's
+// host at /examples/fees-caller/, so the call crosses origins and the consent card shows.
+// It borrows Tausi Ridge's runtime and demo model.
+const example = path.join(school, "examples", "fees-caller");
+build(path.join(example, "fees_caller.hocon"), path.join(example, "agent-manifest.json"), ["--runtime", path.join(school, "runtime")]);
 console.log(CHECK ? "All networks check out." : "All networks built.");

@@ -1,0 +1,18 @@
+{
+  "protocol": "nsdeploy-link/v1",
+  "exports": [
+    {
+      "network": "fees_caller",
+      "front_man": "fee_helper",
+      "aliases": [
+        "fees_caller",
+        "fee_helper"
+      ],
+      "url": "fees_caller"
+    }
+  ],
+  "imports": [],
+  "link_updates": {
+    "mode": "browser-local"
+  }
+}

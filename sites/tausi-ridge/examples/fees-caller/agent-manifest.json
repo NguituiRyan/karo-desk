@@ -1,0 +1,80 @@
+{
+  "brand": "Fee helper (an example caller of ke_school_fees)",
+  "networks": [
+    {
+      "name": "fees_caller",
+      "front_man": "fee_helper",
+      "hocon": "./fees_caller.network.json",
+      "description": "An example site that reads a school's fee letter from its page and asks Karo Desk's public fee checker, ke_school_fees, whether the fees are within the Ministry of Education's 2027 caps.",
+      "tags": [
+        "agentified-website",
+        "education",
+        "kenya",
+        "example"
+      ],
+      "sample_queries": [
+        "Check these fees with Karo Desk.",
+        "Is this fee letter within the Ministry's caps?",
+        "Pay the school for me."
+      ]
+    }
+  ],
+  "llm_router": {
+    "base_url": "/api/demo/v1",
+    "mock": true,
+    "byok_router": "https://api.otari.ai/api/v1",
+    "note": "With no key, this host's scripted demo model plays the AI. On your own site, point base_url at your own router, or set mock to false so visitors add a key."
+  },
+  "allowed_peers": [
+    "https://karo-desk.vercel.app"
+  ],
+  "peer_policy": {
+    "mode": "closed",
+    "deny_origins": [],
+    "note": "Calls Karo Desk's public fee checker after the visitor agrees."
+  },
+  "agent_mcp": {
+    "protocol": "nsdeploy-agent-mcp/v1",
+    "network": "fees_caller",
+    "front_man": "fee_helper",
+    "available": false,
+    "reason": "This is a static bundle; a public MCP facade requires an application host."
+  },
+  "theme": {
+    "primary": "#2b3a8f"
+  },
+  "linking": {
+    "protocol": "nsdeploy-link/v1",
+    "exports": [
+      {
+        "network": "fees_caller",
+        "front_man": "fee_helper",
+        "aliases": [
+          "fees_caller",
+          "fee_helper"
+        ],
+        "url": "fees_caller"
+      }
+    ],
+    "imports": [],
+    "link_updates": {
+      "mode": "browser-local"
+    }
+  },
+  "deployment": {
+    "mode": "static",
+    "self_contained_runtime": true,
+    "browser_mock": false,
+    "direct_byok": true,
+    "direct_mcp_requires_cors": true,
+    "public_mcp_facade": false
+  },
+  "actions": {
+    "version": 1,
+    "module": "./site-actions.js",
+    "bridge": "./bridge/action-bridge.html",
+    "agentTools": [
+      "get_fee_letter"
+    ]
+  }
+}

@@ -202,6 +202,10 @@ export class DeskState {
     if (!family) {
       return { ok: false, reason: `There is no sample called "${id}". Try ${SampleData.FAMILIES.map((entry) => entry.id).join(" or ")}.` };
     }
+    // A final report's figures are locked, so a sample never replaces them silently.
+    if (this.report) {
+      return { ok: false, reason: `The report is final (${this.report.reference}). Start over first, then load a sample.` };
+    }
     this.reset();
     this.sample = family.id;
     this.school = { ...family.school };
@@ -325,7 +329,13 @@ export class DeskState {
   readPaste(text) {
     const lock = this.locked();
     if (lock) return lock;
-    const { lines, skipped } = FeeCheck.readText(text);
+    const { lines, skipped, refused } = FeeCheck.readText(text);
+    // A line the page could not read would make the verdict wrong, so nothing is read.
+    if (refused.length) {
+      const named = refused.slice(0, 2).map((entry) => `“${entry.line}” ${entry.reason}`).join("; ");
+      const more = refused.length > 2 ? `; and ${refused.length - 2} more` : "";
+      return { ok: false, refused: refused.length, reason: `Nothing was read, because ${refused.length === 1 ? "one line needs" : `${refused.length} lines need`} fixing: ${named}${more}. Fix ${refused.length === 1 ? "it" : "them"} in the box and read again.` };
+    }
     if (!lines.length) {
       return { ok: false, reason: "No line with an amount was found. Put one vote head and its amount on each line." };
     }

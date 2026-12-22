@@ -1,5 +1,8 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
+  "redirects": [
+    { "source": "/examples/fees-caller", "destination": "/examples/fees-caller/", "permanent": false }
+  ],
   "headers": [
     {
       "source": "/agent-manifest.json",
@@ -19,6 +22,22 @@
     },
     {
       "source": "/.well-known/:file",
+      "headers": [{ "key": "Access-Control-Allow-Origin", "value": "*" }]
+    },
+    {
+      "source": "/examples/:site/agent-manifest.json",
+      "headers": [{ "key": "Access-Control-Allow-Origin", "value": "*" }]
+    },
+    {
+      "source": "/examples/:site/:network.network.json",
+      "headers": [{ "key": "Access-Control-Allow-Origin", "value": "*" }]
+    },
+    {
+      "source": "/examples/:site/agent-mcp.json",
+      "headers": [{ "key": "Access-Control-Allow-Origin", "value": "*" }]
+    },
+    {
+      "source": "/examples/:site/.well-known/:file",
       "headers": [{ "key": "Access-Control-Allow-Origin", "value": "*" }]
     },
     {

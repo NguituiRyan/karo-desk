@@ -34,6 +34,38 @@ function safeLink(value) {
   try { const u = new URL(value); return ["https:", "http:", "mailto:"].includes(u.protocol) ? u.href : null; } catch { return null; }
 }
 
+// Hosts a link may point to without its host shown after its label, set by the site.
+// Until a site sets them, no host is shown, as before.
+let linkHosts = null;
+
+/**
+ * Set the hosts the site trusts. A host also covers its subdomains: "go.ke" covers
+ * "education.go.ke". Pass null to show no hosts.
+ */
+export function setLinkHosts(hosts) {
+  linkHosts = hosts ? [...hosts].map((host) => String(host).toLowerCase()) : null;
+}
+
+/**
+ * What to show after a link's label: " (host)" when the link leaves the trusted hosts and
+ * its label does not already name the host, so a label cannot hide where a link goes.
+ */
+export function linkHostNote(href, label) {
+  if (!linkHosts) return "";
+  let host = "";
+  try { host = new URL(href).hostname.toLowerCase(); } catch { return ""; }
+  if (!host || linkHosts.some((trusted) => host === trusted || host.endsWith(`.${trusted}`))) return "";
+  return String(label ?? "").toLowerCase().includes(host) ? "" : ` (${host})`;
+}
+
+function hostNote(href, label) {
+  const note = linkHostNote(href, label);
+  if (!note) return null;
+  const el = node("span", note);
+  el.className = "ns-link-host";
+  return el;
+}
+
 function inline(el, text) {
   const re = /(`[^`\n]+`|\*\*[^*\n]+\*\*|\*[^*\n]+\*|\[([^\]\n]+)\]\(([^\s)]+)\))/g;
   let end = 0;
@@ -45,6 +77,8 @@ function inline(el, text) {
       const a = node(href ? "a" : "span", match[2]);
       if (href) { a.href = href; a.target = "_blank"; a.rel = "noopener noreferrer"; }
       el.append(a);
+      const note = href && hostNote(href, match[2]);
+      if (note) el.append(note);
     } else if (token.startsWith("`")) el.append(node("code", token.slice(1, -1)));
     else if (token.startsWith("**")) el.append(node("strong", token.slice(2, -2)));
     else el.append(node("em", token.slice(1, -1)));
@@ -128,6 +162,8 @@ export function renderSafeHtml(container, html) {
         if (Number.isInteger(val) && val > 0 && val <= 20) el.setAttribute(attr, String(val));
       }
       copy(child, el);
+      const note = tag === "a" && el.href ? hostNote(el.href, el.textContent) : null;
+      if (note) { target.append(el, note); continue; }
       if (tag === "table") {
         const scroll = node("div"); scroll.className = "ns-table-scroll";
         scroll.append(el); target.append(scroll);

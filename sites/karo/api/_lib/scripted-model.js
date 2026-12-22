@@ -78,25 +78,32 @@ export function readConversation(messages) {
 }
 
 /**
- * Every amount in a phrase, in order. "48k" is 48,000. A bare year such as "2027" is not
- * an amount.
+ * Every amount in a phrase, in order. "48k" is 48,000 and "6 000" is 6,000. A bare year
+ * such as "2027" is not an amount. An amount with a minus sign is marked negative, and
+ * one with dots for thousands ("30.385") is marked unclear, so neither is used as a fee.
  *
  * :param text: The visitor's words.
- * :return: [{value, index, end}]
+ * :return: [{value, index, end, negative?, unclear?}]
  */
 export function amountsIn(text) {
   const found = [];
-  const pattern = /(?:kes|ksh|shs?)?\.?\s*(\d[\d,]*(?:\.\d+)?)\s*(k|thousand)?\b/gi;
-  for (const match of String(text).matchAll(pattern)) {
-    const digits = match[1];
-    if (!match[2] && /^(19|20)\d\d$/.test(digits)) {
+  const source = String(text);
+  const pattern = /(?:kes|ksh|shs?)?\.?\s*([-−](?=\d))?(\d{1,3}(?:(?:,|[ \u00a0](?=\d{3}(?!\d)))\d{3})+|\d+)(\.\d+)?\s*(k|thousand)?\b/gi;
+  for (const match of source.matchAll(pattern)) {
+    const [, minus, digits, decimals = "", thousand] = match;
+    if (!thousand && !decimals && /^(19|20)\d\d$/.test(digits)) {
       continue;
     }
-    let value = Number(digits.replace(/,/g, ""));
-    if (match[2]) {
+    let value = Number(`${digits.replace(/[ ,\u00a0]/g, "")}${decimals}`);
+    if (thousand) {
       value *= 1000;
     }
-    found.push({ value: Math.round(value), index: match.index, end: match.index + match[0].length });
+    const amount = { value: Math.round(value), index: match.index, end: match.index + match[0].length };
+    // A minus sign after a word or a space, not a range such as "1-3".
+    const minusAt = minus ? match.index + match[0].indexOf(minus) : -1;
+    if (minus && (minusAt === 0 || /[\s(:=]/.test(source[minusAt - 1]))) amount.negative = true;
+    if (!thousand && /^\.\d{3}$/.test(decimals) && /^\d{1,3}$/.test(digits)) amount.unclear = true;
+    found.push(amount);
   }
   return found;
 }
@@ -149,24 +156,66 @@ export function categoryOf(text) {
 
 /**
  * Fee lines in a phrase: each amount with the words before it since the last comma, "and"
- * or amount, such as "boarding equipment 30,000, development levy 6,000".
+ * or amount, such as "boarding equipment 30,000, development levy 6,000". When those
+ * words name no vote head, the words just after the amount may: "15,000 for lunch".
  *
  * :param text: The request.
- * :return: [{head, amount}]
+ * :return: [{head, amount, words, negative?, unclear?}]
  */
 export function linesIn(text) {
   const source = String(text || "");
+  const amounts = amountsIn(source);
   const lines = [];
   let from = 0;
-  for (const amount of amountsIn(source)) {
-    const before = source.slice(from, amount.index).split(/[,;:\n]|\band\b|\bplus\b/i).pop();
-    const head = headOf(before);
+  amounts.forEach((amount, index) => {
+    const pieces = /[,;:\n]|\band\b|\bplus\b/i;
+    const before = source.slice(from, amount.index).split(pieces).pop();
+    const after = source.slice(amount.end, index + 1 < amounts.length ? amounts[index + 1].index : source.length).split(pieces)[0];
+    // The words nearest the amount name its vote head: "boarding school wants lunch 5,000"
+    // is lunch, not boarding.
+    const near = before.trim().split(/\s+/).slice(-3).join(" ");
+    let head = headOf(near) !== "other" ? headOf(near) : headOf(before);
+    let words = before.replace(/^\s*(?:my\s+|the\s+)?(?:letter|structure|charges?)\s*(?:says|asks(?: for)?|is|are)?\s*:?/i, "");
+    if (head === "other" && headOf(after) !== "other") {
+      head = headOf(after);
+      words = after;
+    }
     if (head !== "other" || /\w{3,}/.test(before)) {
-      lines.push({ head, amount: amount.value });
+      const line = { head, amount: amount.value, words: `${words.trim()} ${source.slice(amount.index, amount.end).trim()}`.trim().slice(0, 60) };
+      if (amount.negative) line.negative = true;
+      if (amount.unclear) line.unclear = true;
+      lines.push(line);
     }
     from = amount.end;
-  }
+  });
   return lines;
+}
+
+/**
+ * What to say about lines that cannot be used as fees, or "" when every line can.
+ *
+ * :param lines: Lines from linesIn.
+ * :return: A sentence naming the first such line.
+ */
+export function unusableLines(lines) {
+  const bad = lines.find((line) => line.negative || line.unclear);
+  if (!bad) return "";
+  const why = bad.negative
+    ? "a fee can't be negative. If it's a charge, write it without the minus sign"
+    : "it has a dot for thousands, so I can't tell the amount. Write it as 30,385 or 30385";
+  return `I can't use “${bad.words}”: ${why}, and ask again. Nothing was put on the page.`;
+}
+
+/**
+ * What to say when a partner gave no answer: the site's own words, never the runtime's
+ * note to the model.
+ *
+ * :param answer: The partner call from readConversation, if any.
+ * :param declined: The sentence when the visitor declined.
+ * :param failed: The sentence when the partner did not answer.
+ */
+function noAnswerSentence(answer, declined, failed) {
+  return /^The user declined/.test(answer?.text || "") ? declined : failed;
 }
 
 const has = (tools, name) => tools.includes(name);
@@ -175,14 +224,16 @@ const say = (text) => ({ say: text });
 const doneWith = (done, name) => done.filter((entry) => entry.name === name).pop();
 const noAnswer = (entry) => !entry || !entry.text || /^(The user declined|Skipped|Error from)/.test(entry.text);
 
-const HELP_NOTE = "\n\nThis is a scripted demo model, so it knows these requests only. Add your own key in AI model settings to ask anything.";
+const HELP_NOTE = "\n\nThis is a scripted demo model, so it knows these requests only. For free-form questions, add your own key in AI model settings.";
 
 /** What the visitor wants on Karo Desk, from their words. */
 function deskIntent(request) {
   const r = request.toLowerCase();
   if (/automated check/.test(r)) return "check";
   if (/\b(pay|send|transfer|deposit)\b[^.?!]*\b(for me|on my behalf)\b|^\s*(please\s+|can you\s+|could you\s+)?(pay|send|transfer)\b/.test(r)) return "cannot_pay";
-  if (/\b(final|finalis|finaliz|lock)\w*/.test(r)) return "finalise";
+  const notFinal = /\b(don'?t|do not|never|no need to|without)\b[^.?!]*\b(final|finalis|finaliz|lock)|\b(final|finalis|finaliz|lock)\w*[^.?!]*\bnot yet\b|\bnot (yet )?(final|lock)/.test(r);
+  if (/\b(final|finalis|finaliz|lock)\w*/.test(r) && !notFinal) return "finalise";
+  if (/\b(safe|ok|okay) to pay\b|\bis (it|this|that) (safe|ok|okay)\b[^.?!]*\bpay\b/.test(r)) return "safe_to_pay";
   if (/\b(check|verify|confirm|is)\b[^.?!]*\b(with the school|letter (is )?(real|genuine|fake)|genuine|fake|real letter|account)\b/.test(r)) return "school";
   if (/\b(sample|demo|achieng|baraka)\b/.test(r)) return "sample";
   if (/\b(bursar|scholarship|elimu|cdf|orphan|informal settlement|slum|can'?t afford|cannot afford|help with fees|what help|help is there|father died|mother died|passed away|hiv|chronic|disab|poverty|special needs|instal?ments?|waiver)/.test(r)) return "bursary";
@@ -192,8 +243,13 @@ function deskIntent(request) {
   return "help";
 }
 
-/** Describe a fee check in a few short lines. */
-function describeCheck(check) {
+/**
+ * Describe a fee check in a few short lines.
+ *
+ * :param check: The fee check result.
+ * :param said: Sentences already in the reply, which the findings must not repeat.
+ */
+function describeCheck(check, said = []) {
   if (!check || !check.ok) {
     return "";
   }
@@ -203,7 +259,10 @@ function describeCheck(check) {
       ? `**Within the maximum, but ${money(check.questioned)} needs written approval.**`
       : "**Within the Ministry's fee rules.**";
   const lines = [`${headline} The letter asks ${money(check.letterTotal)} a year; the most for ${check.category} is ${money(check.maxYearly)}, and the rules support ${money(check.supportedYearly)}.`];
-  for (const finding of (check.findings || []).slice(0, 3)) {
+  // The headline already gives the total and the maximum.
+  const fresh = (check.findings || []).map((finding) => (typeof finding === "string" ? finding : finding?.text || ""))
+    .filter((finding) => finding && !/^The letter asks for /.test(finding) && !said.some((sentence) => sentence && (finding.includes(sentence) || sentence.includes(finding))));
+  for (const finding of fresh.slice(0, 3)) {
     lines.push(`- ${finding}`);
   }
   lines.push("Every line and its rule is on the page under **3 · The check**.");
@@ -218,6 +277,15 @@ function deskStep(tools, request, done) {
     return call("website_get_desk_state");
   }
   const desk = state.result || {};
+  // The page took codes or a PIN out of the message before it reached any model.
+  const codes = /\[(admission number|check code) removed\]/.test(request);
+  const pin = /\b(pin|password|passcode)\b[^.?!]*\[removed\]/i.test(request);
+  if (codes || pin) {
+    return say([
+      codes ? "The page kept the codes you typed out of the chat, so no AI model saw them. Type the admission number and check code in step 2 on the page, then say **Check this letter with the school**." : "",
+      pin ? "Never share your M-Pesa PIN or a password with anyone, including this chat. If you shared it anywhere, change it now." : "",
+    ].filter(Boolean).join(" "));
+  }
   if (intent === "check") {
     return say("The desk read its state. Ask me to load a sample, check the letter with the school, or plan reporting day.");
   }
@@ -247,7 +315,9 @@ function deskStep(tools, request, done) {
       return call(partner, { request: "Please verify the Grade 10 admission letter whose codes you received privately, and share the official fees and account." });
     }
     if (noAnswer(answer)) {
-      return say(`The check did not happen: ${answer.text || "the school's site did not answer"}. Nothing was shared. You can call the school on the number on its own site instead.`);
+      return say(noAnswerSentence(answer,
+        "You declined, so I did not contact the school's site and nothing was shared. Ask again when you're ready, or call the school on the number on its own official site.",
+        "The school's site did not answer, so the letter was not checked and nothing was shared. Try again later, or call the school on the number on its own official site."));
     }
     const applied = doneWith(done, "website_apply_school_record");
     if (!applied) return call("website_apply_school_record");
@@ -259,7 +329,7 @@ function deskStep(tools, request, done) {
       ? "**Do not pay.** "
       : record.accountMatches === false ? "**Do not pay into the account on the letter.** " : "";
     const link = desk.school?.siteLink ? ` (${desk.school.siteLink})` : "";
-    return say(`${warn}${record.sentence}\n\nThe codes and the school's record travelled as private context: no AI model read them. The comparison is on the page under **2 · Check with the school**${link}.\n\n${describeCheck(checked.result)}`);
+    return say(`${warn}${record.sentence}\n\nThe codes and the school's record travelled as private context: no AI model read them. The comparison is on the page under **2 · Check with the school**${link}.\n\n${describeCheck(checked.result, [record.sentence])}`);
   }
   if (intent === "budget") {
     const budget = doneWith(done, "website_get_budget");
@@ -285,12 +355,18 @@ function deskStep(tools, request, done) {
     if (!guide) return call("bursary_guide", { request: `The visitor asks about help with fees: ${request.slice(0, 300)}` });
     return say(guide.text);
   }
+  if (intent === "safe_to_pay") {
+    const now = desk.check ? `\n\nThe fee check on the page now says: ${describeCheck({ ok: true, ...desk.check, category: desk.school?.category?.noun || "this school" }).split("\n")[0]}` : "";
+    return say(`I can't tell you it's safe from the letter alone. Before you pay:\n- **Check this letter with the school**: its own site confirms the letter and its only account.\n- Pay only into the school's official account, never a phone number, and keep the official receipt.${now}`);
+  }
   if (intent === "lines") {
+    const unusable = unusableLines(linesIn(request.slice(request.search(/letter|structure|charges?/i))));
+    if (unusable) return say(unusable);
     const category = categoryOf(request);
     if (category && !doneWith(done, "website_set_school")) return call("website_set_school", { category });
     const lines = linesIn(request.slice(request.search(/letter|structure|charges?/i)));
     const set = doneWith(done, "website_set_fee_lines");
-    if (!set) return call("website_set_fee_lines", { lines, replace: true });
+    if (!set) return call("website_set_fee_lines", { lines: lines.map(({ head, amount }) => ({ head, amount })), replace: true });
     if (!set.result?.ok) return say(set.result?.reason || set.text);
     const checked = doneWith(done, "website_check_fees");
     if (!checked) return call("website_check_fees");
@@ -311,9 +387,10 @@ function deskStep(tools, request, done) {
     if (!checker) return call("fee_checker", { request: `The visitor asks: ${request.slice(0, 300)}` });
     return say(checker.text);
   }
-  const now = desk.check ? `\n\nRight now: ${describeCheck({ ok: true, ...desk.check, category: desk.school?.category?.noun || "this school" }).split("\n")[0]}` : "";
-  return say(`I check a Grade 10 admission letter before you pay. Try one of these:\n- **Load the Achieng sample** (boarding, extra levies)\n- **Check this letter with the school**\n- **Is a development levy of 5,000 allowed?**\n- **How much cash do I need by reporting day?**\n- **Her father died last year. What help is there?**\n- **Make the fee report final**${now}${HELP_NOTE}`);
+  return say(`I check a Grade 10 admission letter before you pay. Try one of these:\n- **Load the Achieng sample** (boarding, extra levies)\n- **Check this letter with the school**\n- **Is a development levy of 5,000 allowed?**\n- **How much cash do I need by reporting day?**\n- **Her father died last year. What help is there?**\n- **Make the fee report final**${HELP_NOTE}`);
 }
+
+const CATEGORY_NOUNS = { day: "a day school", boarding_a: "a Category A boarding school", boarding_b: "a Category B boarding school", special_needs_boarding: "a special-needs boarding school" };
 
 /** fee_checker: one charge or one rule, with the site's own check. */
 function feeCheckerStep(tools, request, done) {
@@ -327,17 +404,30 @@ function feeCheckerStep(tools, request, done) {
   const catalog = rules.result?.rules || [];
   const ruleFor = (id) => catalog.find((rule) => rule.id === id);
   if (lines.length) {
+    const unusable = unusableLines(lines);
+    if (unusable) return say(unusable);
     if (!category) {
       const names = (rules.result?.categories || []).map((entry) => entry.label).join(", ");
       return say(`Which kind of school is it? The rules differ for: ${names}. Tell me, or choose it in step 1 on the page.`);
     }
-    const checked = doneWith(done, "website_check_fee_structure");
-    if (!checked) return call("website_check_fee_structure", { category, lines });
-    const result = checked.result || {};
-    if (!result.ok) return say(result.reason || "I couldn't check that.");
-    const bullets = result.lines.map((line) => `- **${line.label} ${money(line.amount)}:** ${line.note}`);
-    const rule = ruleFor(result.lines.find((line) => line.status !== "ok")?.rule || "caps");
-    return say(`For ${result.category.noun}:\n${bullets.join("\n")}${rule ? `\n\nRule: ${rule.value} (${rule.basis}: ${rule.source})` : ""}`);
+    // At a day school, lunch and a bus service are for parents to arrange, as the rules page says.
+    const parentCost = (line) => category === "day" && (line.head === "lunch" || line.head === "bus");
+    const own = lines.filter(parentCost).map((line) => (line.head === "lunch"
+      ? `- **Lunch ${money(line.amount)}:** not a school fee. Parents provide lunch for day learners; join a school lunch programme only if you choose to, and ask the school what it covers.`
+      : `- **Bus ${money(line.amount)}:** not one of the Ministry's vote heads. If it's an optional bus service for day learners, using it is your choice: ask the school what it covers. A levy to buy or run a school bus needs written approval.`));
+    const toCheck = lines.filter((line) => !parentCost(line)).map(({ head, amount }) => ({ head, amount }));
+    let bullets = [];
+    let rule = own.length ? ruleFor(own.some((line) => line.startsWith("- **Lunch")) ? "parents_provide" : "levies") : null;
+    if (toCheck.length) {
+      const checked = doneWith(done, "website_check_fee_structure");
+      if (!checked) return call("website_check_fee_structure", { category, lines: toCheck });
+      const result = checked.result || {};
+      if (!result.ok) return say(result.reason || "I couldn't check that.");
+      bullets = result.lines.map((line) => `- **${line.label} ${money(line.amount)}:** ${line.note}`);
+      rule = rule || ruleFor(result.lines.find((line) => line.status !== "ok")?.rule || "caps");
+    }
+    const noun = CATEGORY_NOUNS[category] || "this school";
+    return say(`For ${noun}:\n${[...bullets, ...own].join("\n")}${rule ? `\n\nRule: ${rule.value} (${rule.basis}: ${rule.source})` : ""}${own.length ? HELP_NOTE : ""}`);
   }
   const r = question.toLowerCase();
   const id = /levy|levies|extra/.test(r) ? "levies"
@@ -389,10 +479,53 @@ function bursaryStep(tools, request, done) {
   const bullets = shown.map((option) => `- **${option.name}** (${option.runBy}): ${option.how}${option.link ? ` ${option.link}` : ""}`);
   const lead = fitting.length ? "These fit what you told me:" : "Tell me about the family's situation and I'll mark what fits. The options:";
   const elimu = (result.options || []).find((option) => option.id === "elimu");
-  const maybe = fitting.length && elimu && !elimu.fits
-    ? `\n\nIf the learner scored **45 points or more** in KJSEA 2026, the **${elimu.name}** may fit too: ${elimu.how} ${elimu.link}`
-    : "";
+  const maybe = !(fitting.length && elimu && !elimu.fits) ? ""
+    : elimu.open === false
+      ? `\n\nThe **${elimu.name}**, for learners with **45 points or more** in KJSEA 2026, is closed: ${elimu.how}`
+      : `\n\nIf the learner scored **45 points or more** in KJSEA 2026, the **${elimu.name}** may fit too: ${elimu.how} ${elimu.link}`;
   return say(`${lead}\n${bullets.join("\n")}${maybe}\n\nI ticked your situation on the page. Say **Draft a letter to the NG-CDF committee** for a letter with blanks to fill in.`);
+}
+
+/** A whole number with thousands commas, as Karo Desk's pages write it. */
+const grouped = (value) => String(Math.round(Number(value) || 0)).replace(/\B(?=(\d{3})+(?!\d))/g, ",");
+
+/**
+ * The request a caller sends ke_school_fees: the category and each line's wording with
+ * its yearly amount, as the ke_school_fees page shows.
+ *
+ * :param letter: The result of the example caller's get_fee_letter.
+ */
+export function feeCheckRequest(letter) {
+  const lines = (letter.lines || []).map((line) => `${line.wording} ${grouped(line.amount)}`).join("; ");
+  return `Check ${letter.categoryLabel || letter.category} fees: ${lines} a year.`;
+}
+
+/** fee_helper, on the example site that calls ke_school_fees (examples/fees-caller). */
+function callerStep(tools, request, done) {
+  const r = request.toLowerCase();
+  const menu = `I'm an example site that asks Karo Desk's public fee checker, ke_school_fees. Put the school's category and fee lines on the page, then say **Check these fees with Karo Desk**.${HELP_NOTE}`;
+  if (/\b(pay|send|transfer)\b/.test(r) && !/\bcheck\b/.test(r)) {
+    return say("I can't pay or collect fees. I only ask Karo Desk's fee checker whether the fees on this page are within the Ministry of Education's 2027 caps. Pay only into the school's official account and keep the receipt.");
+  }
+  if (/automated check/.test(r) || !/\b(check|fees?|caps?|within|allowed|lawful|legal|letter|ministry)\b/.test(r)) {
+    return say(menu);
+  }
+  const letter = doneWith(done, "website_get_fee_letter");
+  if (!letter) return call("website_get_fee_letter");
+  const result = letter.result || {};
+  if (!result.ok) return say(result.reason || "I couldn't read the fee letter on the page.");
+  if (!has(tools, "ke_school_fees")) return say("Karo Desk's fee checker is not available to me right now. Check the fees at https://karo-desk.vercel.app/ instead.");
+  const answer = doneWith(done, "ke_school_fees");
+  if (!answer) return call("ke_school_fees", { request: feeCheckRequest(result) });
+  if (noAnswer(answer)) {
+    return say(noAnswerSentence(answer,
+      "You declined, so I did not ask Karo Desk's fee checker and nothing was sent.",
+      "Karo Desk's fee checker did not answer. Try again later, or check the fees at https://karo-desk.vercel.app/."));
+  }
+  const skipped = (result.unread || []).length
+    ? `\n\nThe page could not read ${result.unread.length === 1 ? "this line, so it was not checked" : "these lines, so they were not checked"}: ${result.unread.map((line) => `“${line}”`).join(", ")}. Write each as a vote head and one yearly amount, such as 30,385.`
+    : "";
+  return say(`Karo Desk's public fee checker (${result.checker?.link || "https://karo-desk.vercel.app/ke_school_fees"}) says:\n\n${answer.text}${skipped}`);
 }
 
 /** fee_cap_checker (ke_school_fees), for other sites. */
@@ -403,12 +536,14 @@ function feeCapStep(tools, request, done) {
   }
   const lines = linesIn(request);
   if (lines.length) {
+    const unusable = unusableLines(lines);
+    if (unusable) return say(unusable);
     const category = categoryOf(request);
     if (!category) {
       return say("Which kind of school is it? The 2027 caps differ for a day school, a Category A boarding school, a Category B boarding school and a special-needs boarding school.");
     }
     const checked = doneWith(done, "website_check_fee_structure");
-    if (!checked) return call("website_check_fee_structure", { category, lines });
+    if (!checked) return call("website_check_fee_structure", { category, lines: lines.map(({ head, amount }) => ({ head, amount })) });
     const result = checked.result || {};
     if (!result.ok) {
       const names = (result.categories || []).map((entry) => entry.label).join(", ");
@@ -477,7 +612,11 @@ function schoolStep(tools, request, done) {
       const lines = (school.feeStructure || []).map((line) => `${line.short} ${line.amount}`).join(", ");
       return call("ke_school_fees", { request: `Check ${school.categoryLabel || "Category A boarding"} fees: ${lines}.` });
     }
-    if (noAnswer(answer)) return say(`I couldn't get an answer from Karo Desk's fee checker: ${answer.text || "no answer"}.`);
+    if (noAnswer(answer)) {
+      return say(noAnswerSentence(answer,
+        "You declined, so I did not ask Karo Desk's fee checker and nothing was sent.",
+        "Karo Desk's fee checker did not answer. Try again later, or check the fees at https://karo-desk.vercel.app/."));
+    }
     return say(`Karo Desk's public fee checker says: ${answer.text}`);
   }
   if (has(tools, "admissions_clerk") && /\b(report|date|when|bring|fee|fees|account|pay|bank|structure|cost)\b/.test(r)) {
@@ -517,6 +656,7 @@ export function nextStep(body) {
   const tools = (body.tools || []).map((tool) => tool.function?.name).filter(Boolean);
   const { request, done } = readConversation(body.messages || []);
   if (has(tools, "website_load_sample")) return deskStep(tools, request, done);
+  if (has(tools, "website_get_fee_letter")) return callerStep(tools, request, done);
   if (has(tools, "website_get_bursaries")) return bursaryStep(tools, request, done);
   if (has(tools, "website_check_fee_structure") && has(tools, "website_get_desk_state")) return feeCheckerStep(tools, request, done);
   if (has(tools, "website_check_fee_structure")) return feeCapStep(tools, request, done);
