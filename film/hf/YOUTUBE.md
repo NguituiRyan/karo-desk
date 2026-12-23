@@ -22,4 +22,4 @@ Code: https://github.com/NguituiRyan/karo-desk
 1:06 Cash, bursaries and the final report
 1:28 A public fee checker any site can call
 
-All schools, families, banks and accounts in the demo are fictional. Not affiliated with the Ministry of Education. Narration: a synthetic voice (Kokoro TTS, af_heart) reading the entrant's own script. Music: {{MUSIC_CREDIT}}. Built by Rytrix (https://rytrix.co.ke) for the Open Agentic Web Challenge.
+All schools, families, banks and accounts in the demo are fictional. Not affiliated with the Ministry of Education. Narration: a synthetic voice (Kokoro TTS, af_heart) reading the entrant's own script. Music: "Chores" by Gradoa (CC0), https://opengameart.org/content/chores. Built by Rytrix (https://rytrix.co.ke) for the Open Agentic Web Challenge.
