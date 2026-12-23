@@ -2,17 +2,13 @@
 
 `out/karo-desk-demo.mp4` is 1280×720, 100 seconds long, with captions burned in. `out/karo-desk-demo.srt` holds the same captions, to upload to YouTube as a subtitle track. The footage is a real headless-Chrome recording of the live sites. The narration is the local Kokoro `af_heart` voice reading `narration/s1.txt` to `s7.txt`, the entrant's script.
 
-A Kenyan English cut (`en-KE-ChilembaNeural`, via edge-tts) is kept in `out/kenya/` (103 seconds). Switching voices is one command, from the repository root:
+To voice the narration again and rebuild the video, run from the repository root:
 
 ```bash
-python video/narrate.py kenya
+python video/narrate.py
 ```
 
-```bash
-python video/narrate.py kokoro
-```
-
-Each voices the seven scene texts, copies them to `narration/sN.wav`, rebuilds `out/karo-desk-demo.mp4`, and keeps a copy in `out/<voice>/`. Both voices need Python 3.12; edge-tts needs an internet connection.
+It voices the seven scene texts with Kokoro, copies them to `narration/sN.wav`, rebuilds `out/karo-desk-demo.mp4`, and keeps a copy in `out/kokoro/`. Kokoro needs Python 3.12 and runs on this computer.
 
 To record the footage again (it drives https://karo-desk.vercel.app and https://tausi-ridge.vercel.app in headless Chrome), then rebuild:
 

@@ -8,11 +8,26 @@
 import { SchoolState } from "../js/school-state.js";
 
 class BridgeActions {
-  /** The fee-check sites allowed to verify a letter: Karo Desk and its local dev server. */
-  static CALLERS = [
-    "https://karo-desk.vercel.app",
-    "http://127.0.0.1:8092",
-  ];
+  /** The fee-check site allowed to verify a letter: Karo Desk. */
+  static CALLERS = ["https://karo-desk.vercel.app"];
+
+  /**
+   * Karo Desk's local dev server (scripts/dev.mjs). Allowed only when this bridge is itself
+   * served from this machine, as by scripts/dev.mjs, so the deployed bridge never accepts
+   * a local origin.
+   */
+  static DEV_CALLERS = ["http://127.0.0.1:8092"];
+
+  /**
+   * The origins that may call verify_admission from where this bridge is served.
+   *
+   * :param host: The bridge page's host name; the current page's by default.
+   * :return: The production callers, plus the dev server's on localhost or 127.0.0.1.
+   */
+  static callers(host = globalThis.location?.hostname) {
+    const local = host === "localhost" || host === "127.0.0.1";
+    return local ? [...BridgeActions.CALLERS, ...BridgeActions.DEV_CALLERS] : [...BridgeActions.CALLERS];
+  }
 
   static registerActions(actions) {
     actions.register({
@@ -20,7 +35,7 @@ class BridgeActions {
       description: "Verify the Grade 10 admission letter whose admission number and letter check code reached Tausi Ridge Senior School as private context. It takes no arguments: the codes arrive privately, so never ask for them. Returns whether the letter is genuine and the school's category; the school's official fee structure, payment account and reporting date go back to the fee-check site as private context that no model reads.",
       effect: "read",
       availability: "bridge",
-      callerOrigins: BridgeActions.CALLERS,
+      callerOrigins: BridgeActions.callers(),
       slyData: {
         reads: ["admission_check"],
         writes: ["school_record"],

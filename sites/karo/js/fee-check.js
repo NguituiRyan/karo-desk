@@ -19,7 +19,9 @@ export class FeeCheck {
    */
   static headFor(words) {
     const text = String(words || "").toLowerCase().replace(/[^a-z0-9&/ ]+/g, " ").replace(/\s+/g, " ").trim();
-    for (const head of FeeRules.VOTE_HEADS) {
+    // When the wording names a levy, fund or development, specific charges come first, so
+    // "Boarding block development levy" is a development levy; otherwise the page's order.
+    for (const head of FeeRules.matchOrder(text)) {
       if (head.patterns.some((pattern) => pattern.test(text))) {
         return head.id;
       }

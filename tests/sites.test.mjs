@@ -4,14 +4,15 @@
 //
 //   node --test tests/
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { test } from "node:test";
 
 import { FeeRules } from "../sites/karo/js/fee-rules.js";
 import { FeeCheck } from "../sites/karo/js/fee-check.js";
 import { DeskState } from "../sites/karo/js/desk-state.js";
 import { Bursaries } from "../sites/karo/js/bursaries.js";
-import { nextStep, amountsIn, linesIn, feeCheckRequest } from "../sites/karo/api/_lib/scripted-model.js";
+import { SampleData } from "../sites/karo/js/sample-data.js";
+import { nextStep, amountsIn, linesIn, feeCheckRequest, headOf } from "../sites/karo/api/_lib/scripted-model.js";
 import { readFeeLines, FEE_CHECKER } from "../sites/tausi-ridge/examples/fees-caller/site-actions.js";
 import { SchoolData } from "../sites/tausi-ridge/js/school-data.js";
 import { SchoolState } from "../sites/tausi-ridge/js/school-state.js";
@@ -745,4 +746,213 @@ test("after the visitor declines the finalise dialog or a consent card, the chat
   assert.equal(statusTextForEvent({ type: "tool.completed", tool, resultPreview: JSON.stringify({ ok: true, reference: "KD-1" }) }), "Website Finalise Report finished; reviewing the result…");
   assert.equal(statusTextForEvent({ type: "tool.completed", tool, resultPreview: `{"note":"The user declined to contact x"}` }), "Website Finalise Report finished; reviewing the result…");
   assert.equal(statusTextForEvent({ type: "tool.started", tool }), "Running Website Finalise Report…");
+});
+
+// Judge review, 22 Dec 2026. Fix 1: the first pattern to match picked the vote head, so
+// "boarding" beat "development", and "ict" matched "district".
+test("a letter's wording finds the specific charge before a general vote head, by whole words", () => {
+  assert.equal(FeeCheck.headFor("Boarding block development levy"), "development");
+  assert.equal(FeeCheck.headFor("District education levy"), "other");
+  assert.equal(FeeCheck.headFor("Dictionary"), "other");
+  assert.equal(FeeCheck.headFor("Revision books and dictionary"), "other");
+  assert.equal(FeeCheck.headFor("ICT fee"), "internet");
+  assert.equal(FeeCheck.headFor("Wi-Fi"), "internet");
+  assert.equal(FeeCheck.headFor("Sports tournaments"), "activity");
+  assert.equal(FeeCheck.headFor("Advance payment"), "other");
+  // Allowed lines described in other words stay allowed; only wording that names a levy,
+  // fund or development puts the specific charges first.
+  assert.equal(FeeCheck.headFor("Maintenance of buildings"), "mi");
+  assert.equal(FeeCheck.headFor("Activity (games, trips)"), "activity");
+  assert.equal(FeeCheck.headFor("Building fund"), "development");
+  assert.equal(FeeCheck.headFor("School trip levy"), "motivation");
+  assert.equal(FeeCheck.headFor("Admissions fee"), "admission");
+  assert.equal(FeeCheck.headFor("Local transportation and travelling"), "ltt");
+  assert.equal(headOf("maintenance of buildings"), "mi");
+  assert.equal(headOf("activity (games, trips)"), "activity");
+  // The check follows the wording: a development levy needs approval; it is not boarding stores.
+  assert.equal(FeeCheck.check({ category: "boarding_a", lines: [{ wording: "Boarding block development levy", amount: 6000 }] }).lines[0].status, "levy");
+  // Every sample line and the school's own fee lines read as before.
+  for (const family of SampleData.FAMILIES) {
+    for (const line of family.lines) assert.equal(FeeCheck.headFor(line.words), line.head, line.words);
+  }
+  for (const line of SchoolData.FEES) {
+    assert.equal(FeeCheck.headFor(line.label), line.head, line.label);
+    assert.equal(FeeCheck.headFor(line.short), line.head, line.short);
+  }
+  // The page's list keeps its order; only the matching order changes.
+  assert.deepEqual(FeeRules.matchOrder().map((head) => head.id).sort(), FeeRules.VOTE_HEADS.map((head) => head.id).sort());
+  assert.equal(FeeRules.VOTE_HEADS[0].id, "remedial");
+  // The no-key demo model reads wording the same way.
+  assert.equal(headOf("boarding block development levy"), "development");
+  assert.equal(headOf("district education levy"), "other");
+  assert.equal(headOf("ict fee"), "internet");
+});
+
+// Fix 2: Kiswahili and mixed PIN phrases reached the model.
+test("a PIN typed in Kiswahili or mixed phrasing is removed before any model reads it, and amounts are not", () => {
+  for (const typed of ["PIN yangu ni 4321", "pin ya M-Pesa ni 4321", "nambari ya siri ni 4321", "namba yangu ya siri 4321", "siri yangu ni 4321", "M-Pesa PIN: 4321", "PIN4321", "siri 654321"]) {
+    const { text, removed } = PrivateCodes.redact(typed);
+    assert.equal(removed, 1, typed);
+    assert.doesNotMatch(text, /4321/, typed);
+    assert.match(text, /\[removed\]$/, typed);
+  }
+  for (const amount of ["Lipa KES 4,321 kwa M-Pesa", "They want 4321 shillings", "Ada ni KES 4,321", "pay 4321 by M-Pesa"]) {
+    assert.deepEqual(PrivateCodes.redact(amount), { text: amount, removed: 0 }, amount);
+  }
+  // With no key, the demo model tells them to change it, and never repeats it.
+  const said = nextStep(body(PrivateCodes.redact("Nisaidie kulipa, PIN yangu ni 4321").text, DESK_TOOLS, [STATE])).say;
+  assert.match(said, /change it now/);
+  assert.doesNotMatch(said, /4321/);
+});
+
+// Fix 3: on Claude Haiku 5.5 the agent set Term 1 against the yearly total, said the page
+// did not show which lines differ, and said no bursary letter draft was visible.
+test("the agents' view labels each total with its period, lists the lines that differ, and says what the page shows", () => {
+  const desk = new DeskState();
+  desk.loadSample("achieng");
+  const first = desk.summary();
+  assert.deepEqual(first.shownOnPage, { feeDifferences: false, bursaryLetterDraft: false, reportLocked: false });
+  for (const key of ["letterTotal", "maxYearly", "overCap", "supportedYearly", "questioned"]) {
+    assert.ok(key in first.check, key);
+    assert.equal(first.periods[key], "per year", key);
+  }
+  assert.equal(first.check.term1Supported, 26777);
+  assert.equal(first.check.term1AsLetterAsks, 32627);
+  assert.equal(first.periods.term1Supported, "Term 1");
+  assert.equal(first.periods.term1AsLetterAsks, "Term 1");
+  const check = desk.checkFees();
+  assert.equal(check.periods.letterTotal, "per year");
+  assert.equal(check.periods.term1Supported, "Term 1");
+  assert.equal(check.term1AsLetterAsks, 32627);
+  assert.equal(check.schoolDifferences, undefined);
+  const budget = desk.budget();
+  for (const key of Object.keys(budget.periods)) assert.ok(key in budget, key);
+  assert.equal(budget.periods.term1AsLetterAsks, "Term 1");
+
+  // After the school check: each line that differs, by vote head and yearly amounts only.
+  const record = SchoolState.verify(desk.schoolCheck().sly_data.admission_check).sly_data.school_record;
+  const applied = desk.applySchoolRecord(record);
+  const differences = [["remedial", 4000, 0], ["development", 5000, 0], ["tuition", 1500, 0], ["motivation", 1200, 0]];
+  const rows = (list) => list.map(({ head, letter, official }) => [head, letter, official]);
+  assert.equal(applied.feeDifferences, 4);
+  assert.deepEqual(rows(applied.differences), differences);
+  assert.equal(applied.shownOnPage.feeDifferences, true);
+  const after = desk.checkFees();
+  assert.deepEqual(rows(after.schoolDifferences), differences);
+  const state = desk.summary();
+  assert.equal(state.shownOnPage.feeDifferences, true);
+  assert.deepEqual(rows(state.schoolCheck.outcome.feeDifferences), differences);
+  for (const text of [JSON.stringify(applied), JSON.stringify(after), JSON.stringify(state)]) {
+    for (const secret of ["2266", "1180", "7713", "TRS/G10", "TR-K7Q4", "Mfano"]) assert.ok(!text.includes(secret), `leaks ${secret}`);
+  }
+
+  // A bursary letter draft and a final report are flagged as on the page.
+  desk.bursaries(["orphan"]);
+  assert.equal(desk.draftLetter("ngcdf").shownOnPage.bursaryLetterDraft, true);
+  assert.equal(desk.summary().shownOnPage.bursaryLetterDraft, true);
+  assert.equal(desk.finaliseReport(desk.checkFees().letterTotal).ok, true);
+  assert.equal(desk.summary().shownOnPage.reportLocked, true);
+
+  // The instructions say to compare like with like and to read the flags, in the source
+  // and in the built network.
+  const hocon = readFileSync(new URL("../sites/karo/karo_desk.hocon", import.meta.url), "utf8");
+  assert.match(hocon, /Compare like with like: a yearly amount with a yearly amount, a Term 1 amount with a Term 1 amount/);
+  assert.match(hocon, /read "shownOnPage" in website_get_desk_state/);
+  const built = readFileSync(new URL("../sites/karo/karo_desk.network.json", import.meta.url), "utf8");
+  assert.match(built, /Compare like with like/);
+  assert.match(built, /read \\"shownOnPage\\" in website_get_desk_state/);
+});
+
+// Fix 4: partner rules copied from a booking template.
+test("no partner rules are left over from a booking template", () => {
+  const files = ["karo/karo_desk.hocon", "karo/karo_desk.network.json", "karo/ke_school_fees.hocon", "karo/ke_school_fees.network.json", "tausi-ridge/tausi_ridge.hocon", "tausi-ridge/tausi_ridge.network.json", "tausi-ridge/examples/fees-caller/fees_caller.hocon", "tausi-ridge/examples/fees-caller/fees_caller.network.json"];
+  for (const file of files) {
+    const text = readFileSync(new URL(`../sites/${file}`, import.meta.url), "utf8");
+    assert.doesNotMatch(text, /\bbook(s|ed|ing)?\b|\border(s|ed)?\b|free on a date|numbers of people/i, file);
+  }
+});
+
+// Fix 5: the chat was themed in another project's greens.
+test("each site's assistant uses its own palette, with the manifest's theme colour as --ns-primary", () => {
+  const luminance = (hex) => {
+    const [r, g, b] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255).map((c) => (c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4));
+    return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+  };
+  const onWhite = (hex) => 1.05 / (luminance(hex) + 0.05);
+  for (const site of ["karo", "tausi-ridge"]) {
+    const css = readFileSync(new URL(`../sites/${site}/assistant.css`, import.meta.url), "utf8");
+    const styles = readFileSync(new URL(`../sites/${site}/styles.css`, import.meta.url), "utf8").toLowerCase();
+    const manifest = JSON.parse(readFileSync(new URL(`../sites/${site}/agent-manifest.json`, import.meta.url), "utf8"));
+    assert.doesNotMatch(css, /Ushuru|#0b5d3b|#08452c|#17251f/i, site);
+    const primary = css.match(/--ns-primary:\s*(#[0-9a-f]{6})/i)[1].toLowerCase();
+    const accent = css.match(/--ns-accent:\s*(#[0-9a-f]{6})/i)[1].toLowerCase();
+    assert.equal(primary, manifest.theme.primary.toLowerCase(), site);
+    assert.ok(styles.includes(accent), `${site}: ${accent} is in its styles.css`);
+    assert.ok(onWhite(primary) >= 4.5, `${site}: white on ${primary}`);
+    // White text sits on the accent only while a turn is steered; a light accent gets dark text there.
+    if (onWhite(accent) < 4.5) assert.match(css, /#agent-app \.ns-send\.ns-send-steering \{ color: #[0-9a-f]{6}; \}/i, site);
+  }
+});
+
+// Fix 6: the deployed bridge listed a local dev origin.
+test("the school's bridge lets only Karo Desk's live origin verify a letter, and its dev server only on this machine", async () => {
+  const { registerActions } = await import("../sites/tausi-ridge/bridge/bridge-actions.js");
+  const verifyOrigins = () => {
+    const registered = [];
+    registerActions({ register: (definition) => registered.push(definition) });
+    return registered.find((definition) => definition.name === "verify_admission").callerOrigins;
+  };
+  const live = ["https://karo-desk.vercel.app"];
+  try {
+    delete globalThis.location;
+    assert.deepEqual(verifyOrigins(), live);
+    globalThis.location = { hostname: "tausi-ridge.vercel.app" };
+    assert.deepEqual(verifyOrigins(), live);
+    for (const hostname of ["127.0.0.1", "localhost"]) {
+      globalThis.location = { hostname };
+      assert.deepEqual(verifyOrigins(), [...live, "http://127.0.0.1:8092"], hostname);
+    }
+  } finally {
+    delete globalThis.location;
+  }
+  const source = readFileSync(new URL("../sites/tausi-ridge/bridge/bridge-actions.js", import.meta.url), "utf8");
+  assert.match(source, /static CALLERS = \["https:\/\/karo-desk\.vercel\.app"\];/);
+});
+
+// Fix 7: this repository carried the other entry's test suite and evidence.
+test("this repository carries only Karo Desk and Tausi Ridge", () => {
+  for (const file of ["tests/real-model.mjs", "README.md", "sites/karo/runtime/README.md", "sites/tausi-ridge/runtime/README.md", "sites/karo/assistant.css", "sites/tausi-ridge/assistant.css"]) {
+    assert.doesNotMatch(readFileSync(new URL(`../${file}`, import.meta.url), "utf8"), /ushuru|mbuyu|kenya_paye|all four sites/i, file);
+  }
+  assert.ok(!existsSync(new URL("../evidence/real-model-ushuru.json", import.meta.url)));
+});
+
+// Fix 8: safe response headers that never block a partner's hidden bridge frame.
+test("both sites send safe security headers, and a partner's bridge can still load in a caller's frame", () => {
+  const pages = {
+    karo: ["/", "/404.html", "/index.html", "/ke_school_fees", "/ke_school_fees.html"],
+    "tausi-ridge": ["/", "/404.html", "/examples/fees-caller/", "/examples/fees-caller/index.html", "/index.html"],
+  };
+  for (const [site, framed] of Object.entries(pages)) {
+    const config = JSON.parse(readFileSync(new URL(`../sites/${site}/vercel.json`, import.meta.url), "utf8"));
+    const every = config.headers.find((rule) => rule.source === "/(.*)").headers;
+    const value = (key) => every.find((header) => header.key === key)?.value;
+    assert.equal(value("X-Content-Type-Options"), "nosniff", site);
+    assert.equal(value("Referrer-Policy"), "strict-origin-when-cross-origin", site);
+    assert.match(value("Permissions-Policy"), /^camera=\(\), microphone=\(\), geolocation=\(\), payment=\(\)/, site);
+    assert.ok(!every.some((header) => header.key === "X-Frame-Options" || /frame-ancestors|Content-Security-Policy/i.test(header.key)), `${site}: nothing that limits framing applies to every path`);
+    // Framing is limited only on the pages people open, never under bridge/.
+    const limited = config.headers.filter((rule) => rule.headers.some((header) => header.key === "X-Frame-Options" || /frame-ancestors/.test(header.value)));
+    assert.deepEqual(limited.map((rule) => rule.source).sort(), framed, site);
+    for (const rule of limited) {
+      assert.ok(!/bridge|[(*:]/.test(rule.source), rule.source);
+      assert.deepEqual(rule.headers, [{ key: "Content-Security-Policy", value: "frame-ancestors 'self'" }, { key: "X-Frame-Options", value: "SAMEORIGIN" }]);
+    }
+    // The only connect-src is the sandbox worker's own, so a visitor's model router always works.
+    for (const rule of config.headers) {
+      for (const header of rule.headers) {
+        if (/connect-src/.test(header.value)) assert.equal(rule.source, "/runtime/sandbox-worker.js", site);
+      }
+    }
+  }
 });

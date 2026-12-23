@@ -108,35 +108,45 @@ export function amountsIn(text) {
   return found;
 }
 
-/** Vote heads by the words people use. The site's own code checks every amount. */
+/**
+ * Vote heads by the words people use, as whole words, in the page's order. The site's own
+ * code checks every amount. As in FeeRules.matchOrder, when the wording names a levy, fund
+ * or development, the specific charges come first, so "boarding block development levy"
+ * is a development levy, while "maintenance of buildings" stays maintenance.
+ */
 const HEAD_WORDS = [
-  ["remedial", /remedial|extra (tuition|classes)|holiday (tuition|classes)|coaching/],
-  ["tuition", /tuition|teaching|learning material|exam|mock|\blab\b/],
-  ["smasse", /smasse|smase/],
-  ["medical", /medic|insurance|health/],
-  ["mi", /maint|improvement|\bm ?& ?i\b|\brmi\b|repair/],
-  ["activity", /activit|games|sports/],
-  ["bes", /boarding|\bbes\b|stores|equipment|food|meals/],
-  ["ltt", /transport|travel|\bltt\b/],
-  ["admin", /admin/],
-  ["ewc", /electric|water|conservancy|\bewc\b/],
-  ["pe", /emolument|\bpe\b|personnel|wages|salar/],
-  ["internet", /internet|ict|wi-?fi/],
-  ["ovh", /other vote|\bovh\b/],
-  ["development", /develop|building|construction|project/],
-  ["pta", /\bpta\b|\bpa\b|parents'? association/],
-  ["admission", /admission|registration|interview/],
-  ["motivation", /motivat|prize|trip|tour|excursion/],
-  ["bus", /\bbus\b|vehicle/],
-  ["caution", /caution|deposit/],
-  ["lunch", /lunch|feeding/],
-  ["uniform", /uniform/],
+  ["remedial", /\bremedial\b|\bextra (tuition|classes)\b|\bholiday (tuition|classes)\b|\bcoaching\b/],
+  ["tuition", /\btuition\b|\bteaching\b|\blearning materials?\b|\bexam|\bmocks?\b|\blab\b/],
+  ["smasse", /\bsmass?e\b/],
+  ["medical", /\bmedic|\binsurance\b|\bhealth\b/],
+  ["mi", /\bmaint|\bimprovements?\b|\bm ?& ?i\b|\brmi\b|\brepairs?\b/],
+  ["activity", /\bactivit|\bgames\b|\bsports?\b/],
+  ["bes", /\bboarding\b|\bbes\b|\bstores\b|\bequipment\b|\bfood\b|\bmeals?\b/],
+  ["ltt", /\btransport|\btravel|\bltt\b/],
+  ["admin", /\badmin\b|\badministrat/],
+  ["ewc", /\belectric|\bwater\b|\bconservancy\b|\bewc\b/],
+  ["pe", /\bemoluments?\b|\bpe\b|\bpersonnel\b|\bwages\b|\bsalar/],
+  ["internet", /\binternet\b|\bict\b|\bwi-?fi\b/],
+  ["ovh", /\bother vote|\bovh\b/],
+  ["development", /\bdevelop|\bbuildings?\b|\bconstruction\b|\bprojects?\b/],
+  ["pta", /\bpta\b|\bpa\b|\bparents'? association\b/],
+  ["admission", /\badmissions?\b|\bregistration\b|\binterview\b/],
+  ["motivation", /\bmotivat|\bprizes?\b|\btrips?\b|\btours?\b|\bexcursions?\b/],
+  ["bus", /\bbus\b|\bvehicles?\b/],
+  ["caution", /\bcaution\b|\bdeposits?\b/],
+  ["lunch", /\blunch\b|\bfeeding\b/],
+  ["uniform", /\buniforms?\b/],
 ];
+const SPECIFIC_HEADS = new Set(["remedial", "tuition", "smasse", "medical", "development", "pta", "admission", "motivation", "bus", "caution"]);
+const NAMES_A_CHARGE = /\b(levy|levies|funds?|contributions?|develop\w*)\b/;
 
 /** The vote head id for a phrase, or "other". */
 export function headOf(words) {
   const text = String(words || "").toLowerCase();
-  for (const [id, pattern] of HEAD_WORDS) {
+  const order = NAMES_A_CHARGE.test(text)
+    ? [...HEAD_WORDS.filter(([id]) => SPECIFIC_HEADS.has(id)), ...HEAD_WORDS.filter(([id]) => !SPECIFIC_HEADS.has(id))]
+    : HEAD_WORDS;
+  for (const [id, pattern] of order) {
     if (pattern.test(text)) {
       return id;
     }
@@ -279,7 +289,7 @@ function deskStep(tools, request, done) {
   const desk = state.result || {};
   // The page took codes or a PIN out of the message before it reached any model.
   const codes = /\[(admission number|check code) removed\]/.test(request);
-  const pin = /\b(pin|password|passcode)\b[^.?!]*\[removed\]/i.test(request);
+  const pin = /\b(pini?|password|passcode|siri)\b[^.?!]*\[removed\]/i.test(request);
   if (codes || pin) {
     return say([
       codes ? "The page kept the codes you typed out of the chat, so no AI model saw them. Type the admission number and check code in step 2 on the page, then say **Check this letter with the school**." : "",

@@ -72,31 +72,53 @@ export class FeeRules {
    * The vote heads a letter may list. kind: "guideline" is in the parents' share and has
    * a cap by group; "not_allowed" is paid by capitation or barred; "levy" is not in the
    * gazetted fees; "parent_cost" is something parents provide themselves, outside the
-   * fees. Patterns are tried in order on the letter's wording, lower-cased.
+   * fees. Patterns match whole words of the letter's wording, lower-cased. The specific
+   * charges (kind "levy" or "not_allowed") are tried first, then the rest, each group in
+   * this order (FeeRules.matchOrder), so "Boarding block development levy" is a
+   * development levy, not boarding stores.
    */
   static VOTE_HEADS = [
-    { id: "remedial", label: "Remedial or extra tuition", kind: "levy", patterns: [/remedial|extra (tuition|classes|lessons)|holiday (tuition|classes)|tuition top ?up|coaching/], note: LEVY_NOTE, rule: "levies" },
-    { id: "tuition", label: "Tuition (teaching, learning materials and exams)", kind: "not_allowed", patterns: [/tuition|teaching|learning material|\btlm\b|exam|mock|assessment/], note: "Parents pay no tuition: the government pays KES 4,144 a year for it through capitation, and the Basic Education Bill 2026, signed into law on 9 Dec 2026, bars tuition fees in public schools.", rule: "no_tuition" },
-    { id: "smasse", label: "SMASSE", kind: "not_allowed", patterns: [/smasse|smase/], note: "Paid by the government's capitation (KES 200 a year); not in the parents' share.", rule: "capitation" },
-    { id: "medical", label: "Medical and insurance", kind: "not_allowed", patterns: [/medic|insurance|nhif|shif|health|sick ?bay|dispensary/], note: "Paid by the government's capitation (KES 2,000 a year for medical and insurance); not in the parents' share.", rule: "capitation" },
-    { id: "mi", label: "Maintenance and improvement (M&I)", kind: "guideline", group: "mi", patterns: [/maint|improvement|\bm ?& ?i\b|\br ?m ?i\b|repair/], rule: "vote_heads" },
-    { id: "activity", label: "Activity", kind: "guideline", group: "activity", patterns: [/activit|games|sports|clubs/], rule: "vote_heads" },
-    { id: "bes", label: "Boarding equipment and stores (BES)", kind: "guideline", group: "bes", boardingOnly: true, patterns: [/boarding|\bbes\b|\bb e s\b|stores|equipment|diet|food|meals/], rule: "vote_heads" },
-    { id: "ltt", label: "Local transport and travel", kind: "guideline", group: "ovh", patterns: [/local transport|transport (and|&) travel|travel|\bltt\b|\bl t ?& ?t\b/], rule: "vote_heads" },
-    { id: "admin", label: "Administration costs", kind: "guideline", group: "ovh", patterns: [/admin/], rule: "vote_heads" },
-    { id: "ewc", label: "Electricity, water and conservancy", kind: "guideline", group: "ovh", patterns: [/electric|water|conservancy|\be ?w ?(& ?)?c\b/], rule: "vote_heads" },
-    { id: "pe", label: "Personnel emoluments", kind: "guideline", group: "ovh", patterns: [/emolument|\bp ?e\b|personnel|wages|salar|bom teachers?|support staff/], rule: "vote_heads" },
-    { id: "internet", label: "Internet connectivity", kind: "guideline", group: "ovh", patterns: [/internet|ict|wi-?fi|connectivity/], rule: "vote_heads" },
-    { id: "ovh", label: "Other vote heads", kind: "guideline", group: "ovh", patterns: [/other vote|\bovh\b|operations|operational/], rule: "vote_heads" },
-    { id: "development", label: "Development or building levy", kind: "levy", patterns: [/develop|building|construction|project|infrastructure/], note: LEVY_NOTE, rule: "levies" },
-    { id: "pta", label: "Parents' association (PA or PTA) levy", kind: "levy", patterns: [/\bpta\b|\bpa\b|parents?'? ?(association|levy)|\bbom levy|board levy/], note: LEVY_NOTE, rule: "levies" },
-    { id: "admission", label: "Admission or registration fee", kind: "levy", patterns: [/admission|registration|interview|enrol/], note: "Not in the gazetted fees. Admission to a Grade 10 place comes from the Ministry's placement, and the Basic Education Bill 2026 bars admission tests. Ask for the written approval before paying.", rule: "levies" },
-    { id: "motivation", label: "Motivation, prize-giving or trip levy", kind: "levy", patterns: [/motivat|prize|award|trip|tour|excursion|graduation/], note: LEVY_NOTE, rule: "levies" },
-    { id: "bus", label: "School bus or vehicle levy", kind: "levy", patterns: [/\bbus\b|vehicle|van/], note: LEVY_NOTE, rule: "levies" },
-    { id: "caution", label: "Caution money or deposit", kind: "levy", patterns: [/caution|deposit|refundable/], note: LEVY_NOTE, rule: "levies" },
-    { id: "lunch", label: "Lunch programme (day learners)", kind: "parent_cost", patterns: [/lunch|tea|porridge|feeding/], note: "Not a school fee: the Ministry's guidelines say parents provide lunch for day learners. Pay for a school lunch programme only if you choose to join it.", rule: "parents_provide" },
-    { id: "uniform", label: "Uniform bought from the school", kind: "parent_cost", patterns: [/uniform|shirt|sweater|blazer|tie\b|shoes/], note: "Not a school fee: parents provide uniforms (Ministry guidelines). Ask whether you may buy them from any shop.", rule: "parents_provide" },
+    { id: "remedial", label: "Remedial or extra tuition", kind: "levy", patterns: [/\bremedial\b|\bextra (tuition|classes|lessons)\b|\bholiday (tuition|classes)\b|\btuition top ?up\b|\bcoaching\b/], note: LEVY_NOTE, rule: "levies" },
+    { id: "tuition", label: "Tuition (teaching, learning materials and exams)", kind: "not_allowed", patterns: [/\btuition\b|\bteaching\b|\blearning materials?\b|\btlm\b|\bexam|\bmocks?\b|\bassessments?\b/], note: "Parents pay no tuition: the government pays KES 4,144 a year for it through capitation, and the Basic Education Bill 2026, signed into law on 9 Dec 2026, bars tuition fees in public schools.", rule: "no_tuition" },
+    { id: "smasse", label: "SMASSE", kind: "not_allowed", patterns: [/\bsmass?e\b/], note: "Paid by the government's capitation (KES 200 a year); not in the parents' share.", rule: "capitation" },
+    { id: "medical", label: "Medical and insurance", kind: "not_allowed", patterns: [/\bmedic|\binsurance\b|\bnhif\b|\bshif\b|\bhealth\b|\bsick ?bay\b|\bdispensary\b/], note: "Paid by the government's capitation (KES 2,000 a year for medical and insurance); not in the parents' share.", rule: "capitation" },
+    { id: "mi", label: "Maintenance and improvement (M&I)", kind: "guideline", group: "mi", patterns: [/\bmaint|\bimprovements?\b|\bm ?& ?i\b|\br ?m ?i\b|\brepairs?\b/], rule: "vote_heads" },
+    { id: "activity", label: "Activity", kind: "guideline", group: "activity", patterns: [/\bactivit|\bgames\b|\bsports?\b|\bclubs?\b/], rule: "vote_heads" },
+    { id: "bes", label: "Boarding equipment and stores (BES)", kind: "guideline", group: "bes", boardingOnly: true, patterns: [/\bboarding\b|\bbes\b|\bb e s\b|\bstores\b|\bequipment\b|\bdiet\b|\bfood\b|\bmeals?\b/], rule: "vote_heads" },
+    { id: "ltt", label: "Local transport and travel", kind: "guideline", group: "ovh", patterns: [/\blocal transport|\btransport (and|&) travel\b|\btravel|\bltt\b|\bl t ?& ?t\b/], rule: "vote_heads" },
+    { id: "admin", label: "Administration costs", kind: "guideline", group: "ovh", patterns: [/\badmin\b|\badministrat/], rule: "vote_heads" },
+    { id: "ewc", label: "Electricity, water and conservancy", kind: "guideline", group: "ovh", patterns: [/\belectric|\bwater\b|\bconservancy\b|\be ?w ?(& ?)?c\b/], rule: "vote_heads" },
+    { id: "pe", label: "Personnel emoluments", kind: "guideline", group: "ovh", patterns: [/\bemoluments?\b|\bp ?e\b|\bpersonnel\b|\bwages\b|\bsalar|\bbom teachers?\b|\bsupport staff\b/], rule: "vote_heads" },
+    { id: "internet", label: "Internet connectivity", kind: "guideline", group: "ovh", patterns: [/\binternet\b|\bict\b|\bwi ?fi\b|\bconnectivity\b/], rule: "vote_heads" },
+    { id: "ovh", label: "Other vote heads", kind: "guideline", group: "ovh", patterns: [/\bother vote|\bovh\b|\boperations\b|\boperational\b/], rule: "vote_heads" },
+    { id: "development", label: "Development or building levy", kind: "levy", patterns: [/\bdevelop|\bbuildings?\b|\bconstruction\b|\bprojects?\b|\binfrastructure\b/], note: LEVY_NOTE, rule: "levies" },
+    { id: "pta", label: "Parents' association (PA or PTA) levy", kind: "levy", patterns: [/\bpta\b|\bpa\b|\bparents?'? ?(association|levy)\b|\bbom levy\b|\bboard levy\b/], note: LEVY_NOTE, rule: "levies" },
+    { id: "admission", label: "Admission or registration fee", kind: "levy", patterns: [/\badmissions?\b|\bregistration\b|\binterview\b|\benrol/], note: "Not in the gazetted fees. Admission to a Grade 10 place comes from the Ministry's placement, and the Basic Education Bill 2026 bars admission tests. Ask for the written approval before paying.", rule: "levies" },
+    { id: "motivation", label: "Motivation, prize-giving or trip levy", kind: "levy", patterns: [/\bmotivat|\bprizes?\b|\bawards?\b|\btrips?\b|\btours?\b|\bexcursions?\b|\bgraduation\b/], note: LEVY_NOTE, rule: "levies" },
+    { id: "bus", label: "School bus or vehicle levy", kind: "levy", patterns: [/\bbus\b|\bvehicles?\b|\bvans?\b/], note: LEVY_NOTE, rule: "levies" },
+    { id: "caution", label: "Caution money or deposit", kind: "levy", patterns: [/\bcaution\b|\bdeposits?\b|\brefundable\b/], note: LEVY_NOTE, rule: "levies" },
+    { id: "lunch", label: "Lunch programme (day learners)", kind: "parent_cost", patterns: [/\blunch\b|\btea\b|\bporridge\b|\bfeeding\b/], note: "Not a school fee: the Ministry's guidelines say parents provide lunch for day learners. Pay for a school lunch programme only if you choose to join it.", rule: "parents_provide" },
+    { id: "uniform", label: "Uniform bought from the school", kind: "parent_cost", patterns: [/\buniforms?\b|\bshirts?\b|\bsweaters?\b|\bblazers?\b|\bties?\b|\bshoes\b/], note: "Not a school fee: parents provide uniforms (Ministry guidelines). Ask whether you may buy them from any shop.", rule: "parents_provide" },
   ];
+
+  /** Wording that names a charge of its own: "levy", "fund", "contribution" or "development". */
+  static NAMES_A_CHARGE = /\b(levy|levies|funds?|contributions?|develop\w*)\b/;
+
+  /**
+   * The vote heads in the order a letter's wording is matched. When the wording names a
+   * charge of its own ("Boarding block development levy", "Building fund"), the specific
+   * charges come first (levies, and what capitation pays for), then the Ministry's general
+   * vote heads. Otherwise the VOTE_HEADS order holds, so an allowed line described in
+   * other words ("Maintenance of buildings", "Activity (games, trips)") stays allowed.
+   * The list on the page keeps the VOTE_HEADS order. With no wording, the specific order.
+   */
+  static matchOrder(text) {
+    if (text !== undefined && !FeeRules.NAMES_A_CHARGE.test(String(text).toLowerCase())) {
+      return FeeRules.VOTE_HEADS;
+    }
+    const specific = (head) => head.kind === "levy" || head.kind === "not_allowed";
+    return [...FeeRules.VOTE_HEADS.filter(specific), ...FeeRules.VOTE_HEADS.filter((head) => !specific(head))];
+  }
 
   /** A charge that matches no vote head. */
   static OTHER_HEAD = { id: "other", label: "Other charge (not a Ministry vote head)", kind: "other", patterns: [], note: "This charge matches none of the Ministry's vote heads. " + "Ask the school what it is for and for the written approval before paying.", rule: "levies" };

@@ -26,6 +26,26 @@ export const SCHOOL_SITES = [
 
 const kes = (n) => `KES ${Math.round(Number(n) || 0).toLocaleString("en-KE")}`;
 
+/**
+ * The period of each amount the agents read, by its name, so a model compares a year with
+ * a year and a term with a term. Every fee line amount is per year.
+ */
+export const PERIODS = {
+  letterTotal: "per year",
+  maxYearly: "per year",
+  overCap: "per year",
+  supportedYearly: "per year",
+  questioned: "per year",
+  amount: "per year",
+  letter: "per year",
+  official: "per year",
+  term1Supported: "Term 1",
+  term1AsLetterAsks: "Term 1",
+  itemsTotal: "once, by reporting day",
+  fare: "one way, by reporting day",
+  cashNeeded: "by reporting day",
+};
+
 export class DeskState {
   constructor(storage = null) {
     this.storage = storage;
@@ -138,10 +158,13 @@ export class DeskState {
   summary() {
     const site = this.schoolSite();
     const result = this.result && this.result.ok ? this.result : null;
+    const outcome = this.schoolRecord ? this.schoolRecordOutcome() : null;
     return {
       today: new Date().toISOString().slice(0, 10),
       year: FeeRules.YEAR,
       intake: FeeRules.INTAKE,
+      periods: PERIODS,
+      shownOnPage: this.shownOnPage(),
       sample: this.sample,
       school: {
         hasAgenticSite: Boolean(site),
@@ -157,6 +180,7 @@ export class DeskState {
         supportedYearly: result.supportedYearly,
         questioned: result.questioned,
         term1Supported: result.term1.supported,
+        term1AsLetterAsks: Math.round(result.letterTotal * result.term1.share),
         lines: result.lines.map(({ n, head, label, amount, status, note }) => ({ n, head, label, amount, status, note })),
         findings: result.findings.map((finding) => finding.text),
       } : null,
@@ -164,7 +188,9 @@ export class DeskState {
       schoolCheck: {
         admissionCodesEntered: Boolean(this.schoolLink.admissionNumber && this.schoolLink.checkCode),
         checked: Boolean(this.schoolRecord),
-        outcome: this.schoolRecord ? this.schoolRecordOutcome() : null,
+        // outcome.feeDifferences: each line that differs from the school's own record, by
+        // vote head with the letter's and the school's yearly amounts.
+        outcome,
       },
       budget: result ? this.budget().summary : null,
       situations: this.situations,
@@ -173,6 +199,20 @@ export class DeskState {
       samples: SampleData.FAMILIES.map(({ id, title }) => ({ id, title })),
       links: FeeRules.LINKS,
       cannot: "Karo Desk cannot pay or collect fees, apply for bursaries for you, contact the Ministry, a county office or a school other than through a school's own agentic site with your OK, or change what a school charges.",
+    };
+  }
+
+  /**
+   * What the page shows now, so an agent never says the page lacks something it shows:
+   * the lines that differ from the school's record (listed under the school check), a
+   * bursary letter draft (under Help with fees), and a final report that locks the page.
+   */
+  shownOnPage() {
+    const record = this.schoolRecord;
+    return {
+      feeDifferences: Boolean(record && record.genuine && record.feeDifferences.length),
+      bursaryLetterDraft: Boolean(this.letter),
+      reportLocked: Boolean(this.report),
     };
   }
 
@@ -390,8 +430,13 @@ export class DeskState {
       supportedYearly: result.supportedYearly,
       questioned: result.questioned,
       term1Supported: result.term1.supported,
+      term1AsLetterAsks: Math.round(result.letterTotal * result.term1.share),
+      periods: PERIODS,
       lines: result.lines.map(({ n, label, amount, status, note }) => ({ n, label, amount, status, note })),
       findings,
+      // After a school check: each line that differs from the school's record, which the
+      // page lists under the school check. Vote heads and amounts only.
+      ...(outcome && outcome.genuine ? { schoolDifferences: outcome.feeDifferences, shownOnPage: this.shownOnPage() } : {}),
     };
   }
 
@@ -439,6 +484,7 @@ export class DeskState {
       ok: true,
       items: this.items.map(({ id, label, price, owned, note }) => ({ id, label, price, owned, note: note || null })),
       ...summary,
+      periods: { term1Supported: PERIODS.term1Supported, term1AsLetterAsks: PERIODS.term1AsLetterAsks, itemsTotal: PERIODS.itemsTotal, fare: PERIODS.fare, cashNeeded: PERIODS.cashNeeded },
       notes,
       summary,
       sentence: `Cash needed by reporting day: ${kes(total)} (Term 1 by the rules ${kes(term1)}, ${needed.length} item${needed.length === 1 ? "" : "s"} ${kes(itemsTotal)}, fare ${kes(this.fare)}).`,
@@ -582,6 +628,10 @@ export class DeskState {
       categoryMatches: this.schoolRecord.categoryMatches,
       accountMatches: this.schoolRecord.accountMatches,
       feeDifferences: this.schoolRecord.feeDifferences.length,
+      // Each line that differs, as the page lists it: vote head and yearly amounts only.
+      differences: this.schoolRecordOutcome().feeDifferences,
+      periods: { letter: PERIODS.letter, official: PERIODS.official },
+      shownOnPage: this.shownOnPage(),
       sentence: this.recordSentence(this.schoolRecordOutcome()),
     };
   }
@@ -663,7 +713,7 @@ export class DeskState {
     const budget = this.budget();
     this.letter = { option: chosen.id, text: Bursaries.letter(chosen, { check: this.result && this.result.ok ? this.result : null, budget: budget.ok ? budget : null, situations: this.situations }) };
     this.changed();
-    return { ok: true, option: chosen.name, where: "The letter is on the page under Help with fees, with blanks for the parent to fill in. Nothing was sent." };
+    return { ok: true, option: chosen.name, where: "The letter is on the page under Help with fees, with blanks for the parent to fill in. Nothing was sent.", shownOnPage: this.shownOnPage() };
   }
 
   /**

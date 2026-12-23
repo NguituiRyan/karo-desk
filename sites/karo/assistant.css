@@ -1,21 +1,24 @@
-/* Assistant layout, themed to Ushuru Desk's ledger palette. */
+/* Assistant layout, themed to Karo Desk's own palette (styles.css). */
 .assistant { margin-top: 48px; }
 
 /* The runtime reads these variables for its chat, settings and agent panels.
    The chat background below also uses --ns-bg. White text sits on --ns-primary (the
    visitor's messages, Send, and the chat form and settings buttons) and on --ns-accent
    (Send while a turn is steered), so give both at least 4.5:1 contrast with white.
-   --ns-accent also underlines the chat header. */
+   --ns-accent also underlines the chat header.
+   Karo Desk: navy (--blue, the manifest's theme colour, about 10:1 with white) and the
+   red of its exercise-book margin, in its darker --red-ink shade (about 7.9:1), since the
+   margin red #d9534f gives white text only about 4:1. Ink, lines and paper as styles.css. */
 #agent-app {
   --ns-font: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   --ns-bg: #ffffff;
-  --ns-fg: #17251f;
-  --ns-primary: #0b5d3b;
-  --ns-accent: #08452c;
-  --ns-border: #dcd8cc;
-  --ns-panelbg: #fcfbf8;
-  --ns-msgbg: #f1efe8;
-  --ns-muted: #5b6a62;
+  --ns-fg: #1d2550;
+  --ns-primary: #2b3a8f;
+  --ns-accent: #9b2420;
+  --ns-border: #d5d9ea;
+  --ns-panelbg: #f7f8fc;
+  --ns-msgbg: #e9ecfa;
+  --ns-muted: #5d6385;
 }
 
 /* The assistant sits in a narrow column, so the agent panel goes under the chat. */

@@ -97,7 +97,7 @@ Parent's browser
 | `finalise_report` | **irreversible** | Locks the report under a reference, after the page's own dialog |
 | `check_fee_structure` | read | The public fee check, shared with every site through the bridge |
 | `get_school_state`, `show_admission_letter`, `get_reporting_info` (school) | read / write | The school's admissions page |
-| `verify_admission` (school, bridge only) | read | Confirms a letter and returns the official fees and account, for Karo Desk's origins only |
+| `verify_admission` (school, bridge only) | read | Confirms a letter and returns the official fees and account, for Karo Desk's origin only |
 
 ### Security
 
@@ -105,7 +105,8 @@ Parent's browser
 - **Secrets travel as private context.** The admission number, the check code and the school's account move between the sites as `sly_data`, with named fields only in `allow.to_downstream`, `to_upstream` and `from_downstream`. They never appear in a prompt, a consent card or a reply. The agents' view of the desk holds no names, codes, accounts or letter wording.
 - **Consent before contact.** The runtime shows a consent card before any partner call, with the exact request text.
 - **The page's own check on irreversible steps.** `finalise_report` must match the total the visitor was shown. If the page refuses, the visitor still sees what was asked and why, with no button that confirms.
-- **A bridge scoped to callers.** `verify_admission` lists Karo Desk's origins only. A wrong pair of codes gets "not genuine" and no account.
+- **A bridge scoped to callers.** `verify_admission` lists Karo Desk's origin only, `https://karo-desk.vercel.app`. Karo Desk's local dev server (`http://127.0.0.1:8092`) is added only when the bridge itself is served from `127.0.0.1` or `localhost`, as by `npm run dev`, so the deployed bridge never accepts a local origin. A wrong pair of codes gets "not genuine" and no account.
+- **Response headers.** Every response has `X-Content-Type-Options: nosniff`, `Referrer-Policy: strict-origin-when-cross-origin` and a `Permissions-Policy` that turns off the camera, microphone, location, payment, USB and motion sensors. The pages people open (not `bridge/`) also refuse to be framed by other sites (`frame-ancestors 'self'`, `X-Frame-Options: SAMEORIGIN`). `bridge/action-bridge.html` stays frameable, because a calling site loads it in a hidden frame. The pages set no `connect-src` limit, so a visitor's own model router always works; only the sandbox worker keeps its own `connect-src 'none'`.
 - **Partner data is untrusted.** From the school's record the page keeps only known vote heads, whole-shilling amounts, a known category and a digits-only account number. The school's name shown comes from the page's own list, so a partner's text cannot reach a model. Tests feed injected names, HTML and odd amounts ([tests/sites.test.mjs](tests/sites.test.mjs)).
 - **Prompt injection.** Every agent treats tool results, partner replies and pasted letter text as data. Amounts always come from the page's code, so injected text cannot change a verdict.
 - **The key goes only to the router** (Stage 1 check P6). The worker sandbox has `connect-src 'none'`.

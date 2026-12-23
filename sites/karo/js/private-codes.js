@@ -10,8 +10,12 @@ export class PrivateCodes {
     { pattern: /\b[A-Z]{2,5}\s*\/\s*G\s?\d{1,2}\s*\/\s*\d{1,6}\s*\/\s*\d{2,4}\b/gi, label: "[admission number removed]" },
     // A letter check code such as TR-K7Q4.
     { pattern: /\bTR-[A-Z0-9]{4}\b/gi, label: "[check code removed]" },
-    // A PIN or password with its digits: "PIN 4321", "my M-Pesa PIN is 4321", "pin: 4321".
-    { pattern: /\b(pin|password|passcode)((?:\s+(?:is|was|number|no\.?|code))*\s*[:=#-]?\s*)\d[\d ]{2,9}\d\b/gi, label: "$1$2[removed]" },
+    // A PIN or password with its digits, in English, Kiswahili or both: "PIN 4321", "my
+    // M-Pesa PIN is 4321", "pin: 4321", "PIN yangu ni 4321", "pin ya M-Pesa ni 4321",
+    // "nambari ya siri ni 4321", "namba yangu ya siri 4321", "siri yangu ni 4321". Only
+    // these short words may stand between the key word and the digits, so an amount such
+    // as "KES 4,321" or "4321 shillings" is never touched.
+    { pattern: /\b(pini?|password|passcode|siri)(?![a-z])((?:\s+(?:is|was|number|no|code|my|of|yangu|wangu|ya|la|ni|namba|nambari|m-?pesa)\b\.?)*\s*[:=#-]?\s*)\d[\d ]{2,9}\d\b/gi, label: "$1$2[removed]" },
   ];
 
   /**
