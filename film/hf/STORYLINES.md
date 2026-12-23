@@ -1,6 +1,6 @@
 # Karo Desk film: three storylines
 
-Fixed for all three: the narration is the published one, unchanged (`../narration/s1.wav` to `s7.wav`, Kokoro `af_heart`, the entrant's script, 93.2 s). Every number, screen and result is the real site or the real test output. Under 2 minutes. No third-party logos (no Ministry crest, no M-Pesa or WhatsApp marks), no copyrighted music. It must look and sound unlike the Ushuru Desk film (a green 3D studio with a data path in space).
+Fixed for all three: the narration is the published one, unchanged (`../narration/s1.wav` to `s7.wav`, Kokoro `af_heart`, the entrant's script, 93.2 s). Every number, screen and result is the real site or the real test output. Under 2 minutes. No third-party logos (no Ministry crest, no M-Pesa or WhatsApp marks), no copyrighted music. It stays a paper world on a desk: no 3D studio, no data paths in space.
 
 ## A. Marked in red pen (recommended)
 

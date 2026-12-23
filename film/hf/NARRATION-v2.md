@@ -2,7 +2,7 @@
 
 Voice: Kokoro `af_heart` (unchanged). Re-voice each line from `assets/audio/vo-sN.txt` once this script is approved, then re-time `SPEC.md` to the new lengths.
 
-Why v2: the side-by-side judge found the two films' scripts share sentences with nouns swapped ("travel as private context, so no AI model reads them", "Before anything irreversible… the page asks first", "Both sites pass the challenge's conformance check"). v2 shares no sentence with Ushuru Desk's script, opens on the fraud, and ends on the school using the public checker, not on a conformance terminal.
+Why v2: the v1 script leaned on stock lines ("travel as private context, so no AI model reads them", "Before anything irreversible… the page asks first", "Both sites pass the challenge's conformance check"), and the first one overclaims. v2 opens on the fraud and ends on the school using the public checker, not on a conformance terminal.
 
 | Line | v1 (now) | v2 |
 |---|---|---|
@@ -16,9 +16,9 @@ Why v2: the side-by-side judge found the two films' scripts share sentences with
 
 ## Picture changes that go with v2 (from the side-by-side review)
 
-1. **Shot 9: drop the conformance terminal.** End on real footage of Tausi Ridge's **School bursar** view calling `ke_school_fees` behind its consent card. The PASS terminal belongs to Ushuru's film only.
-2. **The payoff is the stamps.** Cut the envelope journey to 2–3 s or remove it, and make "GENUINE LETTER / NOT THE SCHOOL'S ACCOUNT" the climax. The "sealed thing passing a model that never reads it" shot is Ushuru's.
-3. **Consent card callout:** circle the request text ("verify the Grade 10 admission letter…"), not the 15,000-token line. Ushuru circles the token line.
-4. **No kinetic "No X. No Y." device.** Ushuru keeps "No iTax login. No password." Karo's red pen writes one word in the margin ("Paid by: you"), or nothing.
+1. **Shot 9: drop the conformance terminal.** End on real footage of Tausi Ridge's **School bursar** view calling `ke_school_fees` behind its consent card.
+2. **The payoff is the stamps.** Cut the envelope journey to 2–3 s or remove it, and make "GENUINE LETTER / NOT THE SCHOOL'S ACCOUNT" the climax. No "sealed thing passing a model that never reads it" shot: it overclaims, since the assistant does see the differing amounts.
+3. **Consent card callout:** circle the request text ("verify the Grade 10 admission letter…"), not the 15,000-token line. The request is the story here.
+4. **No kinetic "No X. No Y." device.** Karo's red pen writes one word in the margin ("Paid by: you"), or nothing.
 5. **Open on the account line.** The first readable mark is the gold swipe over the account number (now at 12.9 s), moved into the first 5 s.
 6. **Thumbnail:** the marked letter on exercise-book paper with red strikes, and the two stamps. No two-card diagram, no pill row.

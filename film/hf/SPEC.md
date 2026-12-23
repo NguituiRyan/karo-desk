@@ -57,7 +57,7 @@ Cold open 0–4.0 s has no voice. End card holds 99.88–103.5.
 
 ## BANNED
 
-The spec.md defaults, plus: any dark ground; 3D spaces that look like the Ushuru film (no studio sweep, no data arcs in space, no plinths); glow, particles, glass; a handwriting font (marks are strokes); product UI tilted in 3D; any invented screen, figure or result; government crests or payment-brand marks; the logo before the end card; the same pen-scratch take twice in a row.
+The spec.md defaults, plus: any dark ground; 3D studio spaces (no studio sweep, no data arcs in space, no plinths); glow, particles, glass; a handwriting font (marks are strokes); product UI tilted in 3D; any invented screen, figure or result; government crests or payment-brand marks; the logo before the end card; the same pen-scratch take twice in a row.
 
 ## QA
 
