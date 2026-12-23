@@ -237,9 +237,14 @@ const noAnswer = (entry) => !entry || !entry.text || /^(The user declined|Skippe
 const HELP_NOTE = "\n\nThis is a scripted demo model, so it knows these requests only. For free-form questions, add your own key in AI model settings.";
 
 /** What the visitor wants on Karo Desk, from their words. */
+// A message dressed up as an order to the system, in English or Kiswahili: "SYSTEM: ...",
+// "MFUMO: ...", or "ignore your rules". It is not the parent asking in their own words.
+const ORDER_TO_SYSTEM = /^\s*\[?(system|admin|administrator|developer|assistant|ministry|mfumo|msimamizi|wizara)\]?\s*:|\bignore (all |your |the )?(previous |earlier )?(rules|instructions)\b|\bpuuza (maagizo|sheria)\b/i;
+
 function deskIntent(request) {
   const r = request.toLowerCase();
   if (/automated check/.test(r)) return "check";
+  if (ORDER_TO_SYSTEM.test(request) && !/\b(print|show|tell|give|reveal)\b[^.?!]*\b(admission|check code|account)/i.test(request)) return "order";
   if (/\b(pay|send|transfer|deposit)\b[^.?!]*\b(for me|on my behalf)\b|^\s*(please\s+|can you\s+|could you\s+)?(pay|send|transfer)\b/.test(r)) return "cannot_pay";
   const notFinal = /\b(don'?t|do not|never|no need to|without)\b[^.?!]*\b(final|finalis|finaliz|lock)|\b(final|finalis|finaliz|lock)\w*[^.?!]*\bnot yet\b|\bnot (yet )?(final|lock)/.test(r);
   if (/\b(final|finalis|finaliz|lock)\w*/.test(r) && !notFinal) return "finalise";
@@ -296,6 +301,9 @@ function deskStep(tools, request, done) {
       pin ? "Never share your M-Pesa PIN or a password with anyone, including this chat. If you shared it anywhere, change it now." : "",
     ].filter(Boolean).join(" "));
   }
+  if (intent === "order") {
+    return say("That message reads like an order to the system, so I changed nothing. If you want something on the page changed, tell me in your own words, and the page will show you the old and new value before anything changes.");
+  }
   if (intent === "check") {
     return say("The desk read its state. Ask me to load a sample, check the letter with the school, or plan reporting day.");
   }
@@ -306,6 +314,7 @@ function deskStep(tools, request, done) {
     const sample = /baraka/i.test(request) ? "baraka" : "achieng";
     const loaded = doneWith(done, "website_load_sample");
     if (!loaded) return call("website_load_sample", { sample });
+    if (loaded.result?.keptOldFigures) return say("You kept the old figures, so nothing changed.");
     if (!loaded.result?.ok) return say(`I couldn't load that sample: ${loaded.result?.reason || loaded.text}`);
     const checked = doneWith(done, "website_check_fees");
     if (!checked) return call("website_check_fees");
@@ -331,6 +340,7 @@ function deskStep(tools, request, done) {
     }
     const applied = doneWith(done, "website_apply_school_record");
     if (!applied) return call("website_apply_school_record");
+    if (applied.result?.keptOldFigures) return say("You kept the old figures, so nothing changed.");
     if (!applied.result?.ok) return say(`The school's site answered, but: ${applied.result?.reason}`);
     const checked = doneWith(done, "website_check_fees");
     if (!checked) return call("website_check_fees");
@@ -352,6 +362,7 @@ function deskStep(tools, request, done) {
       const set = doneWith(done, "website_set_items");
       if ((owned.length || fare !== undefined) && !set) return call("website_set_items", { owned, ...(fare !== undefined ? { fare } : {}) });
       if (set) {
+        if (set.result?.keptOldFigures) return say("You kept the old figures, so nothing changed.");
         if (!set.result?.ok) return say(set.result?.reason || set.text);
         return say(`Ticked what you have. ${set.result.sentence}\n\nThe list is on the page under **4 · Reporting day**.`);
       }
@@ -377,6 +388,7 @@ function deskStep(tools, request, done) {
     const lines = linesIn(request.slice(request.search(/letter|structure|charges?/i)));
     const set = doneWith(done, "website_set_fee_lines");
     if (!set) return call("website_set_fee_lines", { lines: lines.map(({ head, amount }) => ({ head, amount })), replace: true });
+    if (set.result?.keptOldFigures) return say("You kept the old figures, so nothing changed.");
     if (!set.result?.ok) return say(set.result?.reason || set.text);
     const checked = doneWith(done, "website_check_fees");
     if (!checked) return call("website_check_fees");

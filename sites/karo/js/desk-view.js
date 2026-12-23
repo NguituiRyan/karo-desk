@@ -460,6 +460,61 @@ export class DeskView {
    *
    * :return: True to go on; true at once when there is no final report.
    */
+  /**
+   * Ask the parent before the assistant changes any figure: the page's own dialog lists
+   * each figure with its old and new value. Whatever the assistant was told, by the parent,
+   * by text that claims to be a system message, by a letter or by the school's reply,
+   * nothing changes until the parent chooses "Change them".
+   *
+   * :param changes: A list of {label, from, to}.
+   * :param signal: Closes the dialog with no change when the runtime gives up on the action.
+   * :return: A promise of true when the parent chose to change the figures.
+   */
+  askChange(changes, signal) {
+    return new Promise((resolve) => {
+      const dialog = this.doc.createElement("dialog");
+      dialog.className = "assistant-review";
+      dialog.id = "change-confirm";
+      dialog.setAttribute("aria-labelledby", "change-confirm-title");
+      const title = this.doc.createElement("h2");
+      title.id = "change-confirm-title";
+      title.tabIndex = -1;
+      title.textContent = changes.length === 1 ? "Change this figure?" : `Change these ${changes.length} figures?`;
+      const sentence = this.doc.createElement("p");
+      sentence.textContent = "The letter assistant wants to change what is on this page. Nothing changes unless you choose Change them. If you did not ask for this in your own words, keep the old figures.";
+      const list = this.doc.createElement("dl");
+      for (const change of changes) {
+        const term = this.doc.createElement("dt");
+        term.textContent = change.label;
+        const value = this.doc.createElement("dd");
+        value.textContent = `${change.from} → ${change.to}`;
+        list.append(term, value);
+      }
+      const yes = this.doc.createElement("button");
+      yes.type = "button";
+      yes.textContent = "Change them";
+      yes.addEventListener("click", () => dialog.close("confirm"));
+      const no = this.doc.createElement("button");
+      no.type = "button";
+      no.className = "assistant-decline";
+      no.textContent = "Keep the old figures";
+      no.addEventListener("click", () => dialog.close("decline"));
+      const stop = () => dialog.close("decline");
+      signal?.addEventListener("abort", stop, { once: true });
+      // Escape also closes the dialog, as "keep the old figures".
+      dialog.addEventListener("close", () => {
+        signal?.removeEventListener("abort", stop);
+        dialog.remove();
+        this.doc.querySelector("#ns-input")?.focus();
+        resolve(dialog.returnValue === "confirm");
+      });
+      dialog.append(title, sentence, list, yes, no);
+      this.doc.body.append(dialog);
+      dialog.showModal();
+      title.focus();
+    });
+  }
+
   confirmDropReport() {
     const report = this.state.report;
     if (!report) return true;

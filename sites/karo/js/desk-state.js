@@ -145,6 +145,84 @@ export class DeskState {
     return SCHOOL_SITES.find((site) => site.id === this.school.site) || null;
   }
 
+  /**
+   * What an operation would change on the desk, without changing it: the operation runs on
+   * a copy, which runs the same checks, and the copy is compared with this desk.
+   *
+   * :param operation: A function that takes a DeskState and runs one operation on it,
+   *   such as (desk) => desk.setFeeLines({lines: [{head: "lunch", amount: 0}]}).
+   * :return: {ok: true, changes: [{label, from, to}]}, empty when nothing would change, or
+   *   the operation's own refusal.
+   */
+  preview(operation) {
+    const copy = new DeskState(null);
+    for (const key of ["sample", "school", "lines", "payment", "items", "fare", "situations", "letter", "schoolLink", "schoolRecord", "report"]) {
+      copy[key] = this[key] === undefined ? undefined : JSON.parse(JSON.stringify(this[key]));
+    }
+    const result = operation(copy);
+    if (!result || result.ok === false) {
+      return result || { ok: false, reason: "Nothing would change." };
+    }
+    return { ok: true, changes: DeskState.changesBetween(this, copy) };
+  }
+
+  /** True when the desk holds no letter yet: no category, fee line, item, fare or account. */
+  isEmpty() {
+    return !this.school.category && this.lines.length === 0 && this.items.length === 0
+      && !this.fare && !this.payment.bank && !this.payment.account;
+  }
+
+  /**
+   * Every figure that differs between two desks, as the parent reads it: the category, each
+   * fee line, the payment account on the letter, each item and the fare.
+   *
+   * :param before: The desk now.
+   * :param after: The desk after the change.
+   * :return: A list of {label, from, to}, in the page's order.
+   */
+  static changesBetween(before, after) {
+    const changes = [];
+    const category = (id) => (id ? FeeRules.category(id)?.label || id : "not set");
+    if (before.school.category !== after.school.category) {
+      changes.push({ label: "School category", from: category(before.school.category), to: category(after.school.category) });
+    }
+    if ((before.school.name || "") !== (after.school.name || "") || before.school.site !== after.school.site) {
+      changes.push({ label: "School", from: before.school.name || before.school.site || "not set", to: after.school.name || after.school.site || "not set" });
+    }
+    const lineLabel = (line) => FeeCheck.head(line.head).label;
+    for (let index = 0; index < Math.max(before.lines.length, after.lines.length); index += 1) {
+      const old = before.lines[index];
+      const next = after.lines[index];
+      if (old && !next) {
+        changes.push({ label: `Fee line ${index + 1}: ${lineLabel(old)}`, from: kes(old.amount), to: "removed" });
+      } else if (!old) {
+        changes.push({ label: `Fee line ${index + 1}: ${lineLabel(next)}`, from: "not on the letter", to: kes(next.amount) });
+      } else if (old.head !== next.head || old.amount !== next.amount) {
+        changes.push({ label: `Fee line ${index + 1}`, from: `${lineLabel(old)}: ${kes(old.amount)}`, to: `${lineLabel(next)}: ${kes(next.amount)}` });
+      }
+    }
+    if ((before.payment.bank || "") !== (after.payment.bank || "") || (before.payment.account || "") !== (after.payment.account || "")) {
+      changes.push({ label: "Payment account on the letter", from: before.payment.account ? "as on the letter" : "none", to: after.payment.account ? "a new account" : "none" });
+    }
+    const items = new Map(before.items.map((item) => [item.id, item]));
+    for (const item of after.items) {
+      const old = items.get(item.id);
+      if (!old) {
+        changes.push({ label: `Item: ${item.label}`, from: "not on the list", to: `${kes(item.price)}, ${item.owned ? "already have" : "still needed"}` });
+      } else if (!!old.owned !== !!item.owned || old.price !== item.price) {
+        changes.push({ label: `Item: ${item.label}`, from: `${kes(old.price)}, ${old.owned ? "already have" : "still needed"}`, to: `${kes(item.price)}, ${item.owned ? "already have" : "still needed"}` });
+      }
+      items.delete(item.id);
+    }
+    for (const old of items.values()) {
+      changes.push({ label: `Item: ${old.label}`, from: kes(old.price), to: "removed" });
+    }
+    if ((before.fare || 0) !== (after.fare || 0)) {
+      changes.push({ label: "One-way fare", from: kes(before.fare), to: kes(after.fare) });
+    }
+    return changes;
+  }
+
   /** Refuse changes once the report is final. */
   locked() {
     return this.report ? { ok: false, reason: `The report is final (${this.report.reference}). Start over for a new check.` } : null;
