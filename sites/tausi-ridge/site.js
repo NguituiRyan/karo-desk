@@ -49,17 +49,17 @@ export class AssistantMount {
       ChatFollow.start(document.querySelector("#agent-app"));
       const needsKey = AssistantMount.needsKey(booted.engine);
       status.textContent = needsKey
-        ? "Assistant needs your AI provider key. Add it in AI model settings below."
+        ? "Add your AI provider key in AI model settings below to start the school office assistant."
         : booted.engine.mockLLM
-          ? "Demo mode: a scripted model on this site walks through the same agents and tools. Add your own key in AI model settings to use a real AI model."
-          : "Assistant connected to this page.";
+          ? "No key yet, so a scripted stand-in model is answering. It drives the same agents and tools; add your key in AI model settings for a real AI model."
+          : "The school office assistant is ready.";
       if (!needsKey) {
         AssistantMount.greet();
       }
       return booted.engine;
     } catch (error) {
       // The page must keep working without the assistant.
-      status.textContent = "The assistant could not load. You can still use the page directly.";
+      status.textContent = "The school office assistant could not start. Every step on this page still works without it.";
       console.error("Assistant startup failed", error);
       return null;
     }

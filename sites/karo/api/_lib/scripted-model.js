@@ -339,7 +339,7 @@ function deskStep(tools, request, done) {
       ? "**Do not pay.** "
       : record.accountMatches === false ? "**Do not pay into the account on the letter.** " : "";
     const link = desk.school?.siteLink ? ` (${desk.school.siteLink})` : "";
-    return say(`${warn}${record.sentence}\n\nThe codes and the school's record travelled as private context: no AI model read them. The comparison is on the page under **2 · Check with the school**${link}.\n\n${describeCheck(checked.result, [record.sentence])}`);
+    return say(`${warn}${record.sentence}\n\nThe codes and the school's record travelled between the two sites as private context, so no AI model saw them on the way; the chat only gets the outcome and the amounts on lines that differ. The comparison is on the page under **2 · Check with the school**${link}.\n\n${describeCheck(checked.result, [record.sentence])}`);
   }
   if (intent === "budget") {
     const budget = doneWith(done, "website_get_budget");

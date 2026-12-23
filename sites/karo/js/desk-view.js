@@ -230,7 +230,7 @@ export class DeskView {
     }
     const note = this.doc.createElement("p");
     note.className = "small muted";
-    note.textContent = "The codes and this record travelled between the two sites as private context. No AI model read them.";
+    note.textContent = "The codes and this record came back as private context, so no AI model saw them on the way. The assistant was told only the outcome and the amounts on lines that differ, never the codes or the school's account number.";
     box.append(title, list, note);
   }
 

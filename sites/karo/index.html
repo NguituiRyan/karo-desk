@@ -26,7 +26,7 @@
         <a href="#budget">Budget</a>
         <a href="#help">Bursaries</a>
         <a href="#rules">Rules</a>
-        <a class="ask-link" href="#assistant">Ask the desk</a>
+        <a class="ask-link" href="#assistant">Ask about this letter</a>
       </nav>
     </div>
   </header>
@@ -37,9 +37,9 @@
       <h1>Check the admission letter before you pay a shilling.</h1>
       <p class="lede">Karo Desk reads the fee structure on your child's Grade 10 admission letter and checks every line against the Ministry of Education's fee rules. Its assistant asks the school's own site, with your OK, whether the letter and the account it tells you to pay into are real. Then it plans what you need by reporting day and finds help with fees.</p>
       <ul class="promises">
-        <li><strong>Never pays, never collects.</strong> Karo Desk takes no money and never asks for a PIN, password or card.</li>
-        <li><strong>Code does the sums.</strong> Every cap and total comes from this page's own code and the Ministry's published figures, not from AI.</li>
-        <li><strong>Your key, your browser.</strong> The assistant runs in your browser on the AI provider you choose.</li>
+        <li><strong>No money moves here.</strong> Karo Desk takes none, links to no payment, and never asks for a PIN, password or card.</li>
+        <li><strong>The circular, line by line.</strong> Caps, totals and the Term 1 sum come from this page's code and the Ministry's 2027 figures; the AI only explains them.</li>
+        <li><strong>The school vouches, or it doesn't.</strong> Only the school's own site can say whether a letter and its account are real.</li>
       </ul>
     </div>
   </section>
@@ -120,7 +120,7 @@
             <input id="check-code" class="code-input" autocomplete="off" spellcheck="false" maxlength="12" placeholder="e.g. TR-XXXX">
           </label>
         </div>
-        <p class="small">Type these here, never in the chat. Then ask the assistant: <em>Check this letter with the school.</em> It asks before contacting the school's site, and the two codes and the school's record travel as private context: no AI model reads them. Only schools with their own agentic site can answer. <a id="school-link" href="#" target="_blank" rel="noopener">Open the fictional school's site (Tausi Ridge)</a> to see a demo letter.</p>
+        <p class="small">Type these here, never in the chat. Then ask the assistant: <em>Check this letter with the school.</em> It asks before contacting the school's site. The two codes and the school's record travel between the sites as private context, so no AI model sees them on the way; the assistant is then told only the outcome and the amounts on lines that differ, never the codes or the school's account number. Only schools with their own agentic site can answer. <a id="school-link" href="#" target="_blank" rel="noopener">Open the fictional school's site (Tausi Ridge)</a> to see a demo letter.</p>
         <div id="school-result" class="school-result waiting" aria-live="polite">Not checked with the school yet.</div>
       </section>
 
@@ -196,8 +196,8 @@
       </section>
 
       <section class="card" id="open" aria-labelledby="open-h">
-        <h2 id="open-h">For other agentic websites</h2>
-        <p>Karo Desk publishes a small public agent network, <code>ke_school_fees</code>, that any open agentic website can call. School sites, bursary offices, banks and parents' groups can check a public senior school's fee structure against the Ministry's caps, or ask what a rule says, from the same tested code. Point your agent at:</p>
+        <h2 id="open-h">For schools, bursary offices and parents' groups</h2>
+        <p>The fee check on this page is also a public agent network, <code>ke_school_fees</code>. A school's site can run it on its own fee structure before letters go out; a bursary office, a bank's school-fees product or a parents' group can run it on any letter, or ask what a rule says. It is the same tested code a parent uses here. The address for your agent:</p>
         <pre class="url-box" id="fees-url">https://karo-desk.vercel.app/ke_school_fees</pre>
         <p><a href="./ke_school_fees">How to call ke_school_fees: the lines to copy, what to send and what comes back</a></p>
         <p class="small muted">Its <code>check_fee_structure</code> and <code>get_fee_rules</code> actions are shared through this site's action bridge with every site, read-only. The manifest is <a href="./agent-manifest.json">agent-manifest.json</a>.</p>
@@ -206,8 +206,8 @@
 
     <aside class="side" aria-label="Assistant">
       <section id="assistant" class="assistant" aria-labelledby="assistant-heading">
-        <h2 id="assistant-heading">Ask the desk</h2>
-        <p id="assistant-status" role="status">Connecting the assistant… If this message stays, the assistant could not load. You can still use the page directly.</p>
+        <h2 id="assistant-heading">Ask about this letter</h2>
+        <p id="assistant-status" role="status">Starting the letter assistant… If this line stays, it could not start, and every step on this page still works without it.</p>
         <div id="agent-app">
           <div data-ns-slot="header"></div>
           <div class="assistant-panels">
@@ -217,9 +217,9 @@
           <div data-ns-slot="settings"></div>
         </div>
         <details class="assistant-note">
-          <summary>What the assistant sends, and to whom</summary>
-          <p>Your messages and this page's fee figures go to the AI provider you choose in AI model settings. Names, the admission number and the letter check code never do: the two codes and the school's record travel between the two sites as private context that no model reads.</p>
-          <p>The assistant asks before it contacts the school's site, and the page asks before anything that cannot be undone. With no key, a scripted demo model on this site walks through the same agents and tools.</p>
+          <summary>What leaves this page, and where it goes</summary>
+          <p>Whatever you type in the chat, and the fee figures on this page, go to the AI provider you pick in AI model settings. Admission numbers, letter check codes and PINs typed in the chat are taken out first. The codes you type in step 2 go to the school as private context and its record comes back the same way, so no AI model sees them on the way; the assistant is told only the outcome and the amounts on lines that differ.</p>
+          <p>A card asks you before the school's site is contacted, and the page asks again before a report is locked. Without a key, a scripted stand-in model on this site drives the same agents and tools.</p>
         </details>
       </section>
     </aside>

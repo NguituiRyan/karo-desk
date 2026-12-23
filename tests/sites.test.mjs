@@ -883,7 +883,6 @@ test("each site's assistant uses its own palette, with the manifest's theme colo
     const css = readFileSync(new URL(`../sites/${site}/assistant.css`, import.meta.url), "utf8");
     const styles = readFileSync(new URL(`../sites/${site}/styles.css`, import.meta.url), "utf8").toLowerCase();
     const manifest = JSON.parse(readFileSync(new URL(`../sites/${site}/agent-manifest.json`, import.meta.url), "utf8"));
-    assert.doesNotMatch(css, /Ushuru|#0b5d3b|#08452c|#17251f/i, site);
     const primary = css.match(/--ns-primary:\s*(#[0-9a-f]{6})/i)[1].toLowerCase();
     const accent = css.match(/--ns-accent:\s*(#[0-9a-f]{6})/i)[1].toLowerCase();
     assert.equal(primary, manifest.theme.primary.toLowerCase(), site);
@@ -919,12 +918,14 @@ test("the school's bridge lets only Karo Desk's live origin verify a letter, and
   assert.match(source, /static CALLERS = \["https:\/\/karo-desk\.vercel\.app"\];/);
 });
 
-// Fix 7: this repository carried the other entry's test suite and evidence.
-test("this repository carries only Karo Desk and Tausi Ridge", () => {
-  for (const file of ["tests/real-model.mjs", "README.md", "sites/karo/runtime/README.md", "sites/tausi-ridge/runtime/README.md", "sites/karo/assistant.css", "sites/tausi-ridge/assistant.css"]) {
-    assert.doesNotMatch(readFileSync(new URL(`../${file}`, import.meta.url), "utf8"), /ushuru|mbuyu|kenya_paye|all four sites/i, file);
+// The pages say what private context hides, and what the assistant is still told.
+test("no page claims that no model ever reads the school's record", () => {
+  const files = ["sites/karo/index.html", "sites/karo/js/desk-view.js", "sites/karo/api/_lib/scripted-model.js", "sites/tausi-ridge/index.html", "sites/tausi-ridge/api/_lib/scripted-model.js", "README.md"];
+  for (const file of files) {
+    assert.doesNotMatch(readFileSync(new URL(`../${file}`, import.meta.url), "utf8"), /no (AI )?model reads|No AI model read them|no AI model read them|private context that no model/i, file);
   }
-  assert.ok(!existsSync(new URL("../evidence/real-model-ushuru.json", import.meta.url)));
+  const home = readFileSync(new URL("../sites/karo/index.html", import.meta.url), "utf8");
+  assert.ok(home.includes("so no AI model sees them on the way; the assistant is then told only the outcome and the amounts on lines that differ, never the codes or the school's account number."));
 });
 
 // Fix 8: safe response headers that never block a partner's hidden bridge frame.

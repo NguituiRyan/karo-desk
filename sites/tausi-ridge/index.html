@@ -75,7 +75,7 @@
       <section id="bursar-view" class="card" aria-labelledby="bursar-h" hidden>
         <h2 id="bursar-h">Bursar's desk</h2>
         <p>Before letters go out, check the fee structure against the Ministry's 2027 caps. Ask the assistant: <em>Is our fee structure within the Ministry's caps?</em> It asks, with your OK, <a class="karo-link" href="https://karo-desk.vercel.app/">Karo Desk</a>'s public fee checker, <code>ke_school_fees</code>, which runs the same tested code parents use.</p>
-        <p class="small muted">When a parent's fee checker asks this site to verify a letter, the admission number and check code arrive as private context, and the official fees, account and reporting date go back the same way. No AI model reads them.</p>
+        <p class="small muted">When a parent's fee checker asks this site to verify a letter, the admission number and check code arrive as private context, and the official fees, account and reporting date go back the same way, so no AI model sees them on the way. The fee checker's assistant is told only the outcome and the amounts on lines that differ.</p>
       </section>
 
       <section id="reporting" class="card" aria-labelledby="reporting-h">
@@ -107,7 +107,7 @@
     <aside class="side" aria-label="Assistant">
       <section id="assistant" class="assistant" aria-labelledby="assistant-heading">
         <h2 id="assistant-heading">Ask the school</h2>
-        <p id="assistant-status" role="status">Connecting the assistant… If this message stays, the assistant could not load. You can still use the page directly.</p>
+        <p id="assistant-status" role="status">Starting the school office assistant… If this line stays, it could not start, and every step on this page still works without it.</p>
         <div id="agent-app">
           <div data-ns-slot="header"></div>
           <div class="assistant-panels">
@@ -117,9 +117,9 @@
           <div data-ns-slot="settings"></div>
         </div>
         <details class="assistant-note">
-          <summary>What the assistant sends, and to whom</summary>
-          <p>Your messages and this page's public fee figures go to the AI provider you choose in AI model settings. Names, admission numbers and check codes never do.</p>
-          <p>The assistant asks before it contacts another site. With no key, a scripted demo model on this site walks through the same agents and tools.</p>
+          <summary>What leaves this page, and where it goes</summary>
+          <p>Whatever you type in the chat, and this page's public fee figures, go to the AI provider you pick in AI model settings. This page itself never sends a learner's name, an admission number or a check code, so keep them out of the chat too.</p>
+          <p>A card asks you before another site is contacted. Without a key, a scripted stand-in model on this site drives the same agents and tools.</p>
         </details>
       </section>
     </aside>
